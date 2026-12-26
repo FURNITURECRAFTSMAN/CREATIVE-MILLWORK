@@ -178,6 +178,7 @@
     else { anchor = h === "about" || h === "process" ? h : ""; nav = anchor; if (!(route.view === "home" && $(".hero"))) html = home(); }
     const view = html && title ? h : "home"; route = { h, view };
     if (html) { app.innerHTML = html; if (h === "invoice") Invoice.mount(app, C.site); wireStage(); wireForm(); wireInstagram(); }
+    document.body.classList.toggle("on-invoice", h === "invoice");
     document.title = title ? `${title} | ${C.site.name}` : C.site.name;
     document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + nav && !!nav));
     if (anchor) $("#" + anchor).scrollIntoView(); else if (old !== undefined) scrollTo(0, 0);
