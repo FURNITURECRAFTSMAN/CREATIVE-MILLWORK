@@ -22,12 +22,12 @@ p { margin: 0; } a { color: inherit; } img, svg { display: block; }
 :focus-visible { outline: 3px solid var(--oak); outline-offset: 3px; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 99; background: var(--bg); padding: 10px; }
 [hidden] { display: none !important; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 3px; background: var(--blue); color: var(--on-blue); font: inherit; font-weight: 650; text-decoration: none; text-transform: inherit; cursor: pointer; }
+.btn { text-align: center; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 3px; background: var(--blue); color: var(--on-blue); font: inherit; font-weight: 650; text-decoration: none; text-transform: inherit; cursor: pointer; }
 .btn:hover { background: var(--blue-deep); } .btn:disabled { opacity: .55; cursor: wait; }
 .btn.line { background: none; color: var(--link); box-shadow: inset 0 0 0 2px currentColor; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
 
-body.caps h1 { font-size: clamp(28px, 3.45vw, 45px); } .brand, .btn { white-space: nowrap; }
+body.caps h1 { font-size: clamp(28px, 3.1vw, 40px); } .brand, nav .btn { white-space: nowrap; }
 
 /* header */
 .top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
