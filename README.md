@@ -1,1 +1,41 @@
-# CREATIVE-MILLWORK
+# Creative Millwork website
+
+**Add photos:** open `photos`, then the category, then the project type. Click Add file > Upload files, drop the pictures in, and click Commit changes. The site updates by itself in a minute or two.
+
+- Folders are the categories: `photos/Category/Type/picture.jpg`. Rename or add folders and the site follows.
+- `photos/Homepage` holds the home page favorites. Make one folder per project. The folder name is the title. Start names with 1, 2, 3 to set the order.
+- Until a category has a photo, the site shows a cabinet drawing in its place.
+
+**Sample photos:** files named `sample-1.jpg`, `sample-2.jpg` are stock pictures, not Creative Millwork's work, and one line under each page heading says so. That line disappears with the last sample. Add a real photo to a folder and that folder's samples stop showing. On the home page, one real project in `photos/Homepage` replaces all the samples there. Before the site goes live, set `samplePhotos` to `false` in `content.json` to hide any that are left.
+
+**Change text and contact details:** edit `content.json`. Fill in `email`, `phone`, `area` and `instagram` near the top. Anything left empty stays hidden.
+
+- `email` is where quote requests go. After the first request, FormSubmit sends that address a message with an activation link. Click it once and requests start arriving.
+- `hero.image` and `about.image` replace the drawings with a photo, for example `"image": "shop.jpg"`.
+- `allCaps`: set to `true` to show the whole site in capitals.
+
+**First-time setup:** in the repository, go to Settings > Pages and set Source to GitHub Actions.
+
+**Where the sample photos came from** (free to use under the Unsplash license):
+
+- `Kitchens/Full Kitchens/sample-1.jpg`: https://unsplash.com/photos/-aDGbdTsBZg
+- `Kitchens/Full Kitchens/sample-2.jpg`: https://unsplash.com/photos/MP0bgaS_d1c
+- `Kitchens/Islands/sample-1.jpg`: https://unsplash.com/photos/Jl5BfxX089Q
+- `Kitchens/Islands/sample-2.jpg`: https://unsplash.com/photos/RwXneIyqxAw
+- `Kitchens/Pantries/sample-1.jpg`: https://unsplash.com/photos/hYb7kbu4x7E
+- `Bathrooms/Vanities/sample-1.jpg`: https://unsplash.com/photos/FPim6ZLM6fc
+- `Bathrooms/Vanities/sample-2.jpg`: https://unsplash.com/photos/kSoe7EoxHIE
+- `Bathrooms/Linen Cabinets/sample-1.jpg`: https://unsplash.com/photos/SQgzP2JZoOE
+- `Built-ins/Bookcases/sample-1.jpg`: https://unsplash.com/photos/YbLitAY8bPA
+- `Built-ins/Bookcases/sample-2.jpg`: https://unsplash.com/photos/JzrpTIuooFc
+- `Built-ins/Media Walls/sample-1.jpg`: https://unsplash.com/photos/p_9w69xML7o
+- `Built-ins/Media Walls/sample-2.jpg`: https://unsplash.com/photos/gH6FkQ7Y1wc
+- `Built-ins/Mudrooms/sample-1.jpg`: https://unsplash.com/photos/CGZbE-Pa1S8
+- `Closets/Walk-in Closets/sample-1.jpg`: https://unsplash.com/photos/9KVtDmNnFP4
+- `Closets/Walk-in Closets/sample-2.jpg`: https://unsplash.com/photos/_AlyjQRrH4E
+- `Closets/Wardrobes/sample-1.jpg`: https://unsplash.com/photos/SseNV6Ycb1c
+- `Millwork & Trim/Wall Paneling/sample-1.jpg`: https://unsplash.com/photos/RzkCEOuRgH8
+- `Millwork & Trim/Wall Paneling/sample-2.jpg`: https://unsplash.com/photos/nm7X1zv7aXw
+- `Millwork & Trim/Doors & Trim/sample-1.jpg`: https://unsplash.com/photos/Sib-A61rGJA
+- `Commercial/Reception Desks/sample-1.jpg`: https://unsplash.com/photos/VRoK8MxTlHY
+- `Commercial/Bars & Restaurants/sample-1.jpg`: https://unsplash.com/photos/KIdkIGmYdBM

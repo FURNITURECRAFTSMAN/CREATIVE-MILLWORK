@@ -1,0 +1,52 @@
+{
+  "site": {
+    "name": "Creative Millwork",
+    "tagline": "Custom cabinets and architectural millwork",
+    "email": "aarslanovic33@gmail.com",
+    "phone": "(201) 661-4445",
+    "area": "",
+    "instagram": "",
+    "instagramFeed": "",
+    "allCaps": false,
+    "samplePhotos": true
+  },
+  "hero": {
+    "title": "Custom cabinets,\nfrom drawing to done.",
+    "text": "Kitchens, vanities, built-ins, closets and architectural millwork, drawn to fit your space and built to order.",
+    "image": ""
+  },
+  "work": {
+    "title": "Our work",
+    "text": "Browse by category to see what we build."
+  },
+  "about": {
+    "title": "Built for the room it goes in",
+    "text": "Creative Millwork is a custom cabinet shop. We build kitchens, bathroom vanities, built-ins, closets and the trim and paneling that tie a room together.\n\nNothing comes off a shelf. We work from your measurements, so cabinets meet the walls, clear the appliances and use the whole space.",
+    "image": ""
+  },
+  "process": {
+    "title": "How a project goes",
+    "steps": [
+      { "title": "Tell us about it", "text": "Send your room, rough sizes and a few photos. Inspiration pictures help too." },
+      { "title": "Drawings and price", "text": "We draw your cabinets and send a price. You ask for changes until it's right." },
+      { "title": "Built in the shop", "text": "Once you approve the drawings, we cut, assemble and finish your cabinets." },
+      { "title": "Delivered and installed", "text": "Your cabinets are set, leveled and adjusted so every door and drawer lines up." }
+    ]
+  },
+  "quote": {
+    "title": "Have a project in mind?",
+    "text": "Tell us about the room and what you'd like built. Photos and rough measurements are enough to start."
+  },
+  "order": {
+    "": ["Kitchens", "Bathrooms", "Built-ins", "Closets", "Millwork & Trim", "Commercial"],
+    "Kitchens": ["Full Kitchens", "Islands", "Pantries"],
+    "Bathrooms": ["Vanities", "Linen Cabinets"],
+    "Built-ins": ["Bookcases", "Media Walls", "Mudrooms"],
+    "Closets": ["Walk-in Closets", "Wardrobes"],
+    "Millwork & Trim": ["Wall Paneling", "Doors & Trim"],
+    "Commercial": ["Reception Desks", "Bars & Restaurants"]
+  },
+  "covers": {},
+  "descriptions": {},
+  "featured": []
+}

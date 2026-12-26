@@ -1,0 +1,4 @@
+Drop photos for this part of the website into this folder.
+On GitHub: open this folder, click Add file > Upload files, drag your pictures in, then click Commit changes.
+To add a line of text to this page, add a file named description.txt.
+The website ignores this note.
