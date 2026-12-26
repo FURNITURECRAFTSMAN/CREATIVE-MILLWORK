@@ -8,7 +8,8 @@
     "instagram": "",
     "instagramFeed": "",
     "allCaps": false,
-    "samplePhotos": true
+    "samplePhotos": true,
+    "invoiceTab": true
   },
   "hero": {
     "title": "Custom cabinets,\nfrom drawing to done.",

@@ -14,6 +14,8 @@
 - `hero.image` and `about.image` replace the drawings with a photo, for example `"image": "shop.jpg"`.
 - `allCaps`: set to `true` to show the whole site in capitals.
 
+**Invoice maker:** the Invoice tab saves invoices only in the browser they were made in, so keep a PDF of each one. To take the tab out of the menu, set `invoiceTab` to `false` in `content.json`. The page still opens at the site address with `#invoice` on the end.
+
 **First-time setup:** in the repository, go to Settings > Pages and set Source to GitHub Actions.
 
 **Where the sample photos came from** (free to use under the Unsplash license):
