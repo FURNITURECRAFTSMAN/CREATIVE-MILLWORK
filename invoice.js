@@ -50,10 +50,10 @@
   function paper() {
     const v = cur, t = totals(v), br = (s) => esc(s).replace(/\n/g, "<br>"), items = v.items.filter((r) => r.what.trim() || r.price);
     let p = document.getElementById("print"); if (!p) { p = document.createElement("div"); p.id = "print"; document.body.append(p); }
-    p.innerHTML = `<header><div><h1>${esc(v.name)}</h1><p>${[br(v.address), esc(v.phone), v.email && `<span class="email">${esc(v.email)}</span>`].filter(Boolean).join("<br>")}</p></div><div><h2>Invoice</h2><p>Number: <b>${esc(v.no)}</b><br>Date: ${nice(v.date)}${v.due ? `<br>Due: <b>${nice(v.due)}</b>` : ""}</p></div></header>
+    p.innerHTML = `<table class="sheet"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><header><div><h1>${esc(v.name)}</h1><p>${[br(v.address), esc(v.phone), v.email && `<span class="email">${esc(v.email)}</span>`].filter(Boolean).join("<br>")}</p></div><div><h2>Invoice</h2><p>Number: <b>${esc(v.no)}</b><br>Date: ${nice(v.date)}${v.due ? `<br>Due: <b>${nice(v.due)}</b>` : ""}</p></div></header>
       <section><div><h3>Bill to</h3><p><b>${esc(v.client)}</b><br>${br(v.clientInfo)}</p></div>${v.job ? `<div><h3>Project</h3><p>${br(v.job)}</p></div>` : ""}</section>
-      <table><thead><tr><th>Description</th><th>Qty</th><th>Price each</th><th>Amount</th></tr></thead><tbody>${items.map((r) => `<tr><td>${br(r.what)}</td><td>${esc(r.qty)}</td><td>${money(cents(r.price))}</td><td>${money(line(r))}</td></tr>`).join("")}</tbody></table>
-      <div class="end"><div>${v.notes ? `<h3>Notes</h3><p>${br(v.notes)}</p>` : ""}</div><dl><dt>Subtotal</dt><dd>${money(t.sub)}</dd>${t.tax ? `<dt>Sales tax (${num(v.tax)}%)</dt><dd>${money(t.tax)}</dd>` : ""}<dt>Total</dt><dd>${money(t.total)}</dd>${t.paid ? `<dt>Paid</dt><dd>${money(-t.paid)}</dd>` : ""}<dt class="due">Balance due</dt><dd class="due">${money(t.due)}</dd></dl></div>`;
+      <table class="lines"><thead><tr><th>Description</th><th>Qty</th><th>Price each</th><th>Amount</th></tr></thead><tbody>${items.map((r) => `<tr><td>${br(r.what)}</td><td>${esc(r.qty)}</td><td>${money(cents(r.price))}</td><td>${money(line(r))}</td></tr>`).join("")}</tbody></table>
+      <div class="end"><div>${v.notes ? `<h3>Notes</h3><p>${br(v.notes)}</p>` : ""}</div><dl><dt>Subtotal</dt><dd>${money(t.sub)}</dd>${t.tax ? `<dt>Sales tax (${num(v.tax)}%)</dt><dd>${money(t.tax)}</dd>` : ""}<dt>Total</dt><dd>${money(t.total)}</dd>${t.paid ? `<dt>Paid</dt><dd>${money(-t.paid)}</dd>` : ""}<dt class="due">Balance due</dt><dd class="due">${money(t.due)}</dd></dl></div></td></tr></tbody></table>`;
   }
   const fileName = () => `Invoice ${cur.no} - ${cur.client}`.replace(/[\\/:*?"<>|\s]+/g, " ").trim();
   const preview = () => window.claude || /claude/.test(location.hostname);
