@@ -4,16 +4,20 @@
     "tagline": "Custom cabinets and architectural millwork",
     "email": "creativemillwork@gmail.com",
     "phone": "(347) 400-5021",
-    "area": "",
+    "area": "Serving New York and New Jersey",
     "instagram": "",
     "instagramFeed": "",
     "allCaps": true,
     "samplePhotos": true,
-    "invoiceTab": true
+    "invoiceTab": true,
+    "url": "https://furniturecraftsman.github.io/CREATIVE-MILLWORK/",
+    "googleVerification": "",
+    "homeTitle": "Custom Cabinets in New York and New Jersey",
+    "homeDescription": "Creative Millwork builds custom kitchens, vanities, built-ins, closets and architectural millwork for homes and businesses in New York and New Jersey. Request a quote."
   },
   "hero": {
     "title": "Custom cabinets,\nfrom drawings to installation.",
-    "text": "Kitchens, vanities, built-ins, closets and architectural millwork, drawn to fit your space and built to order.",
+    "text": "Kitchens, vanities, built-ins, closets and architectural millwork, drawn to fit your space and built to order in New York and New Jersey.",
     "image": ""
   },
   "work": {
@@ -28,10 +32,22 @@
   "process": {
     "title": "How a project goes",
     "steps": [
-      { "title": "Tell us about it", "text": "Send your room, rough sizes and a few photos. Inspiration pictures help too." },
-      { "title": "Drawings and price", "text": "We draw your cabinets and send a price. You ask for changes until it's right." },
-      { "title": "Built in the shop", "text": "Once you approve the drawings, we cut, assemble and finish your cabinets." },
-      { "title": "Delivered and installed", "text": "Your cabinets are set, leveled and adjusted so every door and drawer lines up." }
+      {
+        "title": "Tell us about it",
+        "text": "Send your room, rough sizes and a few photos. Inspiration pictures help too."
+      },
+      {
+        "title": "Drawings and price",
+        "text": "We draw your cabinets and send a price. You ask for changes until it's right."
+      },
+      {
+        "title": "Built in the shop",
+        "text": "Once you approve the drawings, we cut, assemble and finish your cabinets."
+      },
+      {
+        "title": "Delivered and installed",
+        "text": "Your cabinets are set, leveled and adjusted so every door and drawer lines up."
+      }
     ]
   },
   "quote": {
@@ -39,15 +55,332 @@
     "text": "Tell us about the room and what you'd like built. Photos and rough measurements are enough to start."
   },
   "order": {
-    "": ["Kitchens", "Bathrooms", "Built-ins", "Closets", "Millwork & Trim", "Commercial"],
-    "Kitchens": ["Full Kitchens", "Islands", "Pantries"],
-    "Bathrooms": ["Vanities", "Linen Cabinets"],
-    "Built-ins": ["Bookcases", "Media Walls", "Mudrooms"],
-    "Closets": ["Walk-in Closets", "Wardrobes"],
-    "Millwork & Trim": ["Wall Paneling", "Doors & Trim"],
-    "Commercial": ["Reception Desks", "Bars & Restaurants"]
+    "": [
+      "Kitchens",
+      "Bathrooms",
+      "Built-ins",
+      "Closets",
+      "Millwork & Trim",
+      "Commercial"
+    ],
+    "Kitchens": [
+      "Full Kitchens",
+      "Islands",
+      "Pantries"
+    ],
+    "Bathrooms": [
+      "Vanities",
+      "Linen Cabinets"
+    ],
+    "Built-ins": [
+      "Bookcases",
+      "Media Walls",
+      "Mudrooms"
+    ],
+    "Closets": [
+      "Walk-in Closets",
+      "Wardrobes"
+    ],
+    "Millwork & Trim": [
+      "Wall Paneling",
+      "Doors & Trim"
+    ],
+    "Commercial": [
+      "Reception Desks",
+      "Bars & Restaurants"
+    ]
   },
   "covers": {},
   "descriptions": {},
-  "featured": []
+  "featured": [],
+  "services": [
+    {
+      "file": "custom-kitchen-cabinets",
+      "category": "Kitchens",
+      "quote": "kitchen",
+      "name": "Kitchen cabinets",
+      "title": "Custom kitchen cabinets in New York and New Jersey",
+      "description": "Custom kitchen cabinets, islands and pantries built to fit your room. Creative Millwork serves homes across New York and New Jersey. Request a quote.",
+      "intro": "Stock cabinets come in set widths, so the gaps get covered with filler strips. Ours are drawn to your walls, ceiling height and appliances, so the storage runs the full length of the room.",
+      "image": "images/services/kitchen.jpg",
+      "items": {
+        "Full Kitchens": "Base cabinets, wall cabinets and tall units drawn as one kitchen, with door lines that carry across the room.",
+        "Islands": "Seating, drawers, sinks and trash pull-outs, sized so there is still room to walk around it.",
+        "Pantries": "Full-height storage with shelves, drawers or pull-outs, planned around what you keep in it."
+      },
+      "choicesTitle": "What to decide first",
+      "choices": [
+        {
+          "title": "Door style",
+          "text": "Shaker, flat panel, raised panel or inset. Inset doors sit flush inside the frame, so they need tighter fitting and usually cost more."
+        },
+        {
+          "title": "Finish",
+          "text": "Paint gives an even color. Stained or natural wood shows the grain and hides small marks better."
+        },
+        {
+          "title": "Drawers or doors",
+          "text": "Deep drawers under the counter bring pots to you. Doors with shelves cost less and suit tall or odd-shaped items."
+        },
+        {
+          "title": "Ceiling height",
+          "text": "Cabinets can stop short, meet the ceiling, or finish with crown moulding. Old ceilings are rarely level, so we plan for that in the drawings."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much do custom kitchen cabinets cost?",
+          "a": "It depends on the size of the kitchen, the door style, the finish and what goes inside the cabinets. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "What do you need from me to start?",
+          "a": "Rough wall lengths, ceiling height, window and door positions, and a few photos. Your appliance models help too, because their sizes set the cabinet openings."
+        },
+        {
+          "q": "Can you work with a small apartment kitchen?",
+          "a": "Yes. Small kitchens gain the most from custom sizes. If your building has rules for deliveries or contractors, send them with your request so we can plan around them."
+        },
+        {
+          "q": "Can I keep my countertops?",
+          "a": "Sometimes. It depends on the stone, how it is attached and whether the new cabinets match the old layout. Send photos and we'll tell you what we think."
+        }
+      ]
+    },
+    {
+      "file": "bathroom-vanities",
+      "category": "Bathrooms",
+      "quote": "bathroom",
+      "name": "Bathroom vanities",
+      "title": "Custom bathroom vanities in New York and New Jersey",
+      "description": "Custom bathroom vanities, linen cabinets and storage made to your exact width. Creative Millwork serves New York and New Jersey. Request a quote.",
+      "intro": "A bathroom is where a few inches matter most. We build vanities to the width and depth you actually have, with drawers planned around the plumbing.",
+      "image": "images/services/bathroom.jpg",
+      "items": {
+        "Vanities": "Single or double sinks, floor-standing or wall-hung, with drawers cut to clear the pipes.",
+        "Linen Cabinets": "Tall, narrow storage for towels and supplies, matched to the vanity or built into a niche."
+      },
+      "choicesTitle": "What to decide first",
+      "choices": [
+        {
+          "title": "Floor-standing or wall-hung",
+          "text": "A wall-hung vanity shows more floor and makes a small room feel bigger. It needs solid blocking in the wall. A floor-standing one holds more."
+        },
+        {
+          "title": "Height and depth",
+          "text": "Most vanities stand 32 to 36 inches high. A shallower cabinet can free up space next to a door or toilet."
+        },
+        {
+          "title": "Sink type",
+          "text": "Undermount, drop-in and vessel sinks each change the cabinet height and the top drawer, so choose the sink early."
+        },
+        {
+          "title": "Finish",
+          "text": "Bathrooms are humid. Paint and clear finishes both need to be sealed on every side, including the back and the cutouts."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much does a custom vanity cost?",
+          "a": "It depends on the width, the number of drawers, the finish and whether it hangs on the wall. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "What should I measure?",
+          "a": "The wall width, the depth you can spare, and the distance from the side wall to the center of the drain. Add a photo of the pipes if you can."
+        },
+        {
+          "q": "Can you match the vanity to a linen cabinet?",
+          "a": "Yes. We draw them together so the doors, finish and hardware line up."
+        }
+      ]
+    },
+    {
+      "file": "built-in-cabinets",
+      "category": "Built-ins",
+      "quote": "built-in",
+      "name": "Built-ins",
+      "title": "Custom built-ins and bookcases in New York and New Jersey",
+      "description": "Built-in bookcases, media walls and mudroom storage made to fit your walls. Creative Millwork serves New York and New Jersey. Request a quote.",
+      "intro": "A built-in should look like it came with the house. We draw it to the wall, work around radiators, outlets and baseboards, and finish the edges so there is no gap for dust.",
+      "image": "images/services/built-in.jpg",
+      "items": {
+        "Bookcases": "Wall-to-wall or around a window, with shelves sized so they stay straight under a full load of books.",
+        "Media Walls": "A place for the TV, speakers and boxes, with the cables hidden and air for the equipment.",
+        "Mudrooms": "Benches, hooks, cubbies and closed storage for coats, shoes and bags."
+      },
+      "choicesTitle": "What to decide first",
+      "choices": [
+        {
+          "title": "Open or closed",
+          "text": "Open shelves show what you like. Doors and drawers below hide the rest. Most rooms work best with both."
+        },
+        {
+          "title": "Shelf spacing",
+          "text": "Tell us what is going on the shelves. Tall art books, records and baskets all need different heights."
+        },
+        {
+          "title": "Power and cables",
+          "text": "Outlets, lights and TV wiring are easiest to plan before the cabinets are built."
+        },
+        {
+          "title": "Trim",
+          "text": "Matching the baseboard and crown in the room is what makes a built-in look original to the house."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much do built-ins cost?",
+          "a": "It depends on the length and height of the wall, how much is doors and drawers, and the finish. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "Can you build around a radiator or window?",
+          "a": "Yes. Send a photo and rough sizes of the wall. Radiators need air around them, so we draw that in."
+        },
+        {
+          "q": "My walls and floors are not level. Is that a problem?",
+          "a": "No, that is normal in older homes. We allow for it in the drawings and scribe the edges to the wall during installation."
+        }
+      ]
+    },
+    {
+      "file": "custom-closets",
+      "category": "Closets",
+      "quote": "closet",
+      "name": "Closets",
+      "title": "Custom closets and wardrobes in New York and New Jersey",
+      "description": "Walk-in closets, reach-ins and wardrobes built around what you own. Creative Millwork serves New York and New Jersey. Request a quote.",
+      "intro": "We start with what you need to store, then draw the hanging space, drawers and shelves to fit it. You get real cabinets sized to the room.",
+      "image": "images/quote/closet.jpg",
+      "items": {
+        "Walk-in Closets": "Hanging, drawers, shoe shelves and an island if the room is wide enough.",
+        "Wardrobes": "Freestanding or built-in wardrobes for bedrooms that have no closet, or not enough of one."
+      },
+      "choicesTitle": "What to decide first",
+      "choices": [
+        {
+          "title": "Hanging space",
+          "text": "Shirts and jackets can hang in two rows. Dresses and long coats need one tall section."
+        },
+        {
+          "title": "Drawers",
+          "text": "Drawers inside the closet can replace a dresser and give you back floor space in the bedroom."
+        },
+        {
+          "title": "Doors",
+          "text": "Hinged doors show the whole closet at once. Sliding doors save space but only open half at a time."
+        },
+        {
+          "title": "Lighting",
+          "text": "Lights inside the closet are much easier to include in the drawings than to add later."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much does a custom closet cost?",
+          "a": "It depends on the size, the number of drawers, the doors and the finish. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "What should I measure?",
+          "a": "The width, depth and height, plus the door opening. It also helps to count roughly how much you hang and how many pairs of shoes you have."
+        },
+        {
+          "q": "Can you build a wardrobe in a room with no closet?",
+          "a": "Yes. A wall of wardrobes can go floor to ceiling and be trimmed to match the room."
+        }
+      ]
+    },
+    {
+      "file": "millwork-and-trim",
+      "category": "Millwork & Trim",
+      "quote": "millwork",
+      "name": "Millwork and trim",
+      "title": "Custom millwork, wall paneling and trim in New York and New Jersey",
+      "description": "Wall paneling, wainscoting, doors, casing and crown moulding made for your rooms. Creative Millwork serves New York and New Jersey. Request a quote.",
+      "intro": "Paneling and trim change how a whole room feels. We lay out every panel on a drawing first, so the spacing works around your doors, windows and outlets.",
+      "image": "images/services/millwork.jpg",
+      "items": {
+        "Wall Paneling": "Wainscoting, full-height panels, beadboard and slat walls, laid out evenly across the room.",
+        "Doors & Trim": "Interior doors, casing, baseboard and crown moulding, made new or matched to what is there."
+      },
+      "choicesTitle": "What to decide first",
+      "choices": [
+        {
+          "title": "Panel height",
+          "text": "Wainscoting often sits around a third of the way up the wall. Full-height panels suit dining rooms, offices and bedrooms."
+        },
+        {
+          "title": "Paint or wood",
+          "text": "Painted paneling blends in with the trim. Stained wood is the feature of the room, so the grain needs to be planned."
+        },
+        {
+          "title": "Matching old profiles",
+          "text": "If you want new trim to match the old, save a piece or send a clear photo of the end of it with a tape measure in the picture."
+        },
+        {
+          "title": "Order of work",
+          "text": "Paneling usually goes in after electrical work and before the final coat of paint."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much does custom millwork cost?",
+          "a": "It depends on the length of wall, the detail in the panels, the material and the finish. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "What do you need from me to start?",
+          "a": "A photo of each wall, the wall lengths and the ceiling height. Rough numbers are fine for a first price."
+        },
+        {
+          "q": "Can you work from an architect's or designer's drawings?",
+          "a": "Yes. Attach them to your quote request, along with any material notes."
+        }
+      ]
+    },
+    {
+      "file": "commercial-millwork",
+      "category": "Commercial",
+      "quote": "commercial",
+      "name": "Commercial millwork",
+      "title": "Commercial millwork in New York and New Jersey",
+      "description": "Reception desks, bars, retail fixtures and office cabinetry built to order. Creative Millwork serves businesses in New York and New Jersey. Request a quote.",
+      "intro": "The front desk or the bar is the first thing your customers see. We build it to your plans or draw it with you, and size it to get through the door.",
+      "image": "images/services/commercial.jpg",
+      "items": {
+        "Reception Desks": "Counters with space for screens, cables and storage, and a lower section where visitors need one.",
+        "Bars & Restaurants": "Bar fronts, back bars, host stands and banquettes built for daily use."
+      },
+      "choicesTitle": "What to settle early",
+      "choices": [
+        {
+          "title": "Drawings",
+          "text": "Architect's drawings give the most accurate price. A sketch with sizes is enough to start."
+        },
+        {
+          "title": "Accessible counters",
+          "text": "Public counters usually need a lower accessible section. Your architect or building department can confirm what applies to your space."
+        },
+        {
+          "title": "Materials",
+          "text": "High-traffic edges and tops need harder materials than a home does. Tell us how the piece will be used and cleaned."
+        },
+        {
+          "title": "Delivery",
+          "text": "Elevator sizes, loading docks and building hours decide how a piece is split up. Send them early."
+        }
+      ],
+      "questions": [
+        {
+          "q": "How much does commercial millwork cost?",
+          "a": "It depends on the drawings, materials, quantity and how the site is accessed. Tell us your rough sizes and budget and we'll price the job from drawings, so you know what's included before anything is built."
+        },
+        {
+          "q": "Can you work with our architect or contractor?",
+          "a": "Yes. Put their contact details in your request and we'll send questions and drawings to the right person."
+        },
+        {
+          "q": "What if we don't have drawings yet?",
+          "a": "Send a sketch, the sizes and a few photos of the space. We'll draw it for you to approve before we build."
+        }
+      ]
+    }
+  ]
 }

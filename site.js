@@ -8,6 +8,7 @@
   const count = (c) => c.items.reduce((n, i) => n + i.photos.length, 0);
   const plural = (n) => n + (n === 1 ? " photo" : " photos");
   const catLink = (c) => "#work-" + slug(c.name), itemLink = (c, i) => catLink(c) + "--" + slug(i.name);
+  const servicePage = (c) => (C.services || []).find((s) => s.category === c.name);   // each service has its own page, made by .github/build_pages.py
   const allPhotos = () => cats.flatMap((c) => c.items.flatMap((i) => i.photos.map((p) => ({ ...p, c, i, find: [c.name, i.name, c.description, i.description, p.file].join(" ").toLowerCase() }))));
 
   /* ---------- quote form: one short set of questions per kind of project ---------- */
@@ -45,7 +46,7 @@
   const art = (name) => Drawings.svg(Drawings.pick(name));
   const pic = (src, name) => `<div class="pic">${src ? `<img src="${url(src)}" alt="${esc(name)}" loading="lazy">` : art(name)}</div>`;
   const card = (href, src, name, text, draw) => `<a class="card" href="${href}">${pic(src, draw || name)}<h3>${esc(name)}</h3><p>${esc(text)}</p></a>`;
-  const catCards = (list) => `<div class="cards">${list.map((c) => card(catLink(c), c.cover, c.name, c.items.map((i) => i.name).filter((n) => n !== c.name).join(", "))).join("")}</div>`;
+  const catCards = (list, toService) => `<div class="cards">${list.map((c) => card(toService && servicePage(c) ? servicePage(c).file + ".html" : catLink(c), c.cover, c.name, c.items.map((i) => i.name).filter((n) => n !== c.name).join(", "))).join("")}</div>`;
   const itemCards = (c, list) => `<div class="cards">${list.map((i) => card(itemLink(c, i), i.cover, i.name, i.photos.length ? (isSample(i.cover) ? "Photos coming soon" : plural(i.photos.length)) : "Photos coming soon")).join("")}</div>`;
   const figures = (list, caption) => `<div class="photos">${list.map((p) => `<figure><button type="button" data-photo="${p.n}" aria-label="Open photo: ${esc(p.label)}"><img src="${url(p.thumb)}" ${p.w ? `width="${p.w}" height="${p.h}"` : ""} alt="${esc(p.label)}" loading="lazy"></button>${caption ? `<figcaption>${esc(p.label)}</figcaption>` : ""}</figure>`).join("")}</div>`;
   const quoteBtn = (name) => `<p class="after"><a class="btn" href="#quote-${typeFor(name)}" data-like="${esc(name)}">Get a quote for something like this</a></p>`;
@@ -65,7 +66,7 @@
       <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</section>
     <section class="sec"><div class="wrap"><div class="head"><h2>${esc(C.work.title)}</h2><div><p>${esc(C.work.text)}</p>${note(allPhotos())}</div></div>
       ${p.length ? `<div class="picks${p.length < 4 ? " few" : ""}">${p.map((x, n) => `<button type="button" class="pick" data-pick="${n}"><img src="${url(x.photos[0].thumb)}" alt="" loading="lazy"><span>${esc(x.title)}</span></button>`).join("")}</div>` : ""}
-      ${catCards(cats)}<p class="after"><a class="btn line" href="#work">See all projects</a></p></div></section>
+      ${catCards(cats, true)}<p class="after"><a class="btn line" href="#work">See all projects</a></p></div></section>
     ${ig ? `<section class="wrap" style="padding-bottom:80px"><div class="ig" id="ig"></div><a class="btn line" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Follow @${esc(ig)} on Instagram</a></section>` : ""}
     <section class="wrap about" id="about" style="padding-bottom:clamp(60px,8vw,108px)">${pic(C.about.image, "Media wall")}<div><h2>${esc(C.about.title)}</h2><div class="body">${esc(C.about.text)}</div></div></section>
     <section class="band sec" id="process"><div class="wrap"><h2>${esc(C.process.title)}</h2><ol class="steps">${C.process.steps.map((s) => `<li><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("")}</ol></div></section>
@@ -213,7 +214,7 @@
     const view = html && title ? h : "home"; route = { h, view };
     if (html) { app.innerHTML = html; if (h === "invoice") Invoice.mount(app, C.site); wireStage(); wireForm(); wireInstagram(); }
     document.body.classList.toggle("on-invoice", h === "invoice");
-    document.title = title ? `${title} | ${C.site.name}` : C.site.name;
+    document.title = `${title || C.site.homeTitle} | ${C.site.name}`;
     document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + nav && !!nav));
     if (anchor) $("#" + anchor).scrollIntoView(); else if (old !== undefined) scrollTo(0, 0);
   }
@@ -258,10 +259,11 @@
     document.querySelectorAll("[data-bind]").forEach((el) => { el.textContent = s[el.dataset.bind] || ""; });
     $("#contact").innerHTML = (s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : "") + (s.email ? `<a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : "") + (ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram @${esc(ig)}</a>` : "") + (s.area ? `<p>${esc(s.area)}</p>` : "");
     if (saved?.like) like = saved.like;
+    if (document.body.dataset.page) return;   // service pages arrive finished
     addEventListener("hashchange", render); render();
     for (const [id, v] of Object.entries(saved?.f || {})) { const el = document.getElementById(id); if (el) el.value = v; }
   }
-  const go = (d) => start(d).catch((e) => { console.error(e); app.innerHTML = simple("The page didn't load", "Check your connection and refresh."); });
+  const go = (d) => start(d).catch((e) => { console.error(e); if (!document.body.dataset.page) app.innerHTML = simple("The page didn't load", "Check your connection and refresh."); });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ like, f: Object.fromEntries([...document.querySelectorAll("#form [id][name]")].map((e) => [e.id, e.value])) }));
   hot?.ready ? hot.ready(go) : go(hot?.data);
