@@ -59,7 +59,7 @@
   function home() {
     const h = C.hero, p = picks(), ig = String(C.site.instagram || "").replace(/^@/, "");
     return `<section class="hero"><div class="wrap intro"><h1>${esc(h.title)}</h1><div><p>${esc(h.text)}</p><div class="row"><a class="btn" href="#quote">Get a quote</a><a class="btn line" href="#work">See our work</a></div></div></div>
-      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<img class="built" src="images/kitchen.jpg" srcset="images/kitchen-small.jpg 1200w, images/kitchen.jpg 2400w" sizes="100vw" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood">
+      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<div class="built"><img src="images/kitchen.jpg" srcset="images/kitchen-small.jpg 1200w, images/kitchen.jpg 2400w" sizes="100vw" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood" draggable="false"></div>
         <input type="range" id="reveal" min="0" max="100" step="0.5" value="50" aria-label="Slide left to turn the kitchen drawing into the finished kitchen">
         <div class="grip"><svg viewBox="0 0 54 54"><path d="M21 19l-8 8 8 8M33 19l8 8-8 8"/></svg></div></div>
       <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</section>
@@ -153,11 +153,27 @@
   }
 
   /* ---------- the drawing-to-finished slider ---------- */
-  function wireStage() {
+  function wireStage() {   // drag anywhere on the picture; only transforms change, so nothing is redrawn while it moves
     const s = $("#stage"); if (!s) return;
-    const r = $("#reveal"), set = (v) => s.style.setProperty("--x", v + "%"); let touched = false;
-    r.oninput = () => { touched = true; set(r.value); };
-    if (wireStage.done || matchMedia("(prefers-reduced-motion: reduce)").matches) return set(r.value);
+    const r = $("#reveal"), box = $(".built", s), img = $("img", box), grip = $(".grip", s); let touched = false, down = false, drag = false, x0 = 0, y0 = 0, left = 0, width = 1;
+    const set = (v) => { box.style.transform = grip.style.transform = `translate3d(${v}%,0,0)`; img.style.transform = `translate3d(${-v}%,0,0)`; };
+    const go = (e) => { touched = true; const v = Math.min(100, Math.max(0, (e.clientX - left) / width * 100)); r.value = v; set(v); };
+    r.oninput = () => { touched = true; set(r.value); };   // keyboard and screen readers
+    s.onpointerdown = (e) => {
+      if (e.button) return;
+      const b = s.getBoundingClientRect(); left = b.left; width = b.width; x0 = e.clientX; y0 = e.clientY; down = touched = true; drag = e.pointerType !== "touch"; s.setPointerCapture(e.pointerId);
+      if (drag) { e.preventDefault(); go(e); }   // a finger may be starting to scroll, so wait until it moves sideways or taps
+    };
+    s.onpointermove = (e) => {
+      if (!down) return;
+      const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0);
+      if (!drag && dx > 3 && dx > dy) drag = true;
+      if (drag) go(e);
+    };
+    s.onpointerup = (e) => { if (down && (drag || Math.hypot(e.clientX - x0, e.clientY - y0) < 10)) go(e); down = false; };
+    s.onpointercancel = () => { down = false; };
+    set(r.value);
+    if (wireStage.done || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     wireStage.done = true; const t0 = performance.now();
     (function step(t) { if (touched || !s.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / 1400)), v = 100 - 50 * (1 - (1 - k) ** 3); r.value = v; set(v); if (k < 1) requestAnimationFrame(step); })(t0);
   }

@@ -58,12 +58,12 @@ nav a:not(.btn) { padding: 11px 14px; text-decoration: none; font-weight: 550; }
 /* home: opening */
 .hero .intro { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px clamp(28px, 6vw, 88px); align-items: end; padding-block: clamp(32px, 4.6vw, 60px); }
 .hero h1 { white-space: pre-line; } .hero .intro p { color: var(--soft); max-width: 46ch; margin-bottom: 22px; }
-.stage { position: relative; height: clamp(310px, 72vh, 780px); overflow: hidden; background: var(--sheet); border-block: 1px solid var(--line); --x: 50%; }
-.stage > .dw, .stage > img { position: absolute; inset: 0; } .stage > img { width: 100%; height: 100%; object-fit: cover; }
-.stage > .built { object-position: 50% 50%; clip-path: inset(0 0 0 var(--x)); }
-.stage input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
-.grip { position: absolute; inset-block: 0; left: var(--x); width: 4px; margin-left: -2px; background: var(--oak); pointer-events: none; }
-.grip svg { position: absolute; top: 44%; left: 50%; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--oak); stroke: var(--on-oak); stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stage { position: relative; height: clamp(310px, 72vh, 780px); overflow: hidden; background: var(--sheet); border-block: 1px solid var(--line); } #stage { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage > .dw, .stage > img, .stage > .built { position: absolute; inset: 0; } .stage > .dw, .stage > .built, .stage > .built img, .grip { will-change: transform; } .stage img { width: 100%; height: 100%; object-fit: cover; }
+.stage > .built { overflow: hidden; }
+.stage input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.grip { position: absolute; inset: 0; pointer-events: none; } .grip::before { content: ""; position: absolute; inset-block: 0; left: -2px; width: 4px; background: var(--oak); }
+.grip svg { position: absolute; top: 44%; left: 0; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--oak); stroke: var(--on-oak); stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .stage input:focus-visible ~ .grip svg { outline: 3px solid var(--ink); outline-offset: 3px; }
 .hint { font-size: 15px; color: var(--soft); padding-top: 12px; }
 @media (max-width: 760px) { .hero .intro { grid-template-columns: 1fr; } .stage { height: 44vh; min-height: 290px; } .dw.plan text { font-size: 44px; stroke-width: 3px; } }
