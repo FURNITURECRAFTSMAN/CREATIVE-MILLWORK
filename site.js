@@ -26,7 +26,9 @@
 
   /* ---------- sample photos: files named sample-... are stand-ins, explained in one line on the page, and drop out once a folder has a real photo ---------- */
   const isSample = (src) => /(^|\/)sample[-_ ]?\d*\.\w+$/i.test(src || "");
-  const note = (list) => list.some((p) => isSample(p.src)) ? `<p class="stock">Photos show examples of the style of work we build. Finished projects are coming soon.</p>` : "";
+  const STOCK = `<p class="stock">Photos show examples of the style of work we build. Finished projects are coming soon.</p>`;
+  const note = (list) => list.some((p) => isSample(p.src)) ? STOCK : "";
+  const quotePic = (t) => cats.filter((c) => typeFor(c.name) === t.k).map((c) => c.cover).find((s) => s && !isSample(s.replace(/^thumbs\//, ""))) || `images/quote/${t.k}.jpg`;   // a real project photo replaces the stand-in by itself
   function sortSamples(list) {
     const homeReal = list.some((c) => /^home ?page$/i.test(c.name.trim()) && c.items.some((i) => i.photos.some((p) => !isSample(p.src))));
     for (const c of list) {
@@ -40,7 +42,7 @@
   }
 
   /* ---------- pieces ---------- */
-  const art = (name) => { const s = Drawings.pick(name); return Drawings.svg(s, "line") + Drawings.svg(s, "built"); };
+  const art = (name) => Drawings.svg(Drawings.pick(name));
   const pic = (src, name) => `<div class="pic">${src ? `<img src="${url(src)}" alt="${esc(name)}" loading="lazy">` : art(name)}</div>`;
   const card = (href, src, name, text, draw) => `<a class="card" href="${href}">${pic(src, draw || name)}<h3>${esc(name)}</h3><p>${esc(text)}</p></a>`;
   const catCards = (list) => `<div class="cards">${list.map((c) => card(catLink(c), c.cover, c.name, c.items.map((i) => i.name).filter((n) => n !== c.name).join(", "))).join("")}</div>`;
@@ -57,10 +59,10 @@
   function home() {
     const h = C.hero, p = picks(), ig = String(C.site.instagram || "").replace(/^@/, "");
     return `<section class="hero"><div class="wrap intro"><h1>${esc(h.title)}</h1><div><p>${esc(h.text)}</p><div class="row"><a class="btn" href="#quote">Get a quote</a><a class="btn line" href="#work">See our work</a></div></div></div>
-      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.svg("hero", "line")}<img class="built" src="images/kitchen-finished.jpg" alt="Finished kitchen with blue shaker cabinets, brass pulls, a wood range hood and an oak bookcase">
+      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<img class="built" src="images/kitchen.jpg" srcset="images/kitchen-small.jpg 1200w, images/kitchen.jpg 2400w" sizes="100vw" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood">
         <input type="range" id="reveal" min="0" max="100" step="0.5" value="50" aria-label="Slide left to turn the kitchen drawing into the finished kitchen">
         <div class="grip"><svg viewBox="0 0 54 54"><path d="M21 19l-8 8 8 8M33 19l8 8-8 8"/></svg></div></div>
-      <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.</p>`}</section>
+      <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</section>
     <section class="sec"><div class="wrap"><div class="head"><h2>${esc(C.work.title)}</h2><div><p>${esc(C.work.text)}</p>${note(allPhotos())}</div></div>
       ${p.length ? `<div class="picks${p.length < 4 ? " few" : ""}">${p.map((x, n) => `<button type="button" class="pick" data-pick="${n}"><img src="${url(x.photos[0].thumb)}" alt="" loading="lazy"><span>${esc(x.title)}</span></button>`).join("")}</div>` : ""}
       ${catCards(cats)}<p class="after"><a class="btn line" href="#work">See all projects</a></p></div></section>
@@ -103,15 +105,15 @@
   const talk = () => { const s = C.site, a = [s.phone && `call <a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>`, s.email && `email <a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>`].filter(Boolean); return a.length ? `<p class="talk">Prefer to talk? You can ${a.join(" or ")}.</p>` : ""; };
   function quote(k) {
     const t = TYPES.find((x) => x.k === k);
-    if (!t) return `<div class="page wrap"><h1>What would you like built?</h1><p class="desc">Pick the closest match and we'll ask a few questions about it.</p>${talk()}<div class="cards types">${TYPES.map((x) => card("#quote-" + x.k, "", x.name, x.text)).join("")}</div></div>`;
+    if (!t) return `<div class="page wrap"><h1>What would you like built?</h1><p class="desc">Pick the closest match and we'll ask a few questions about it.</p>${talk()}${TYPES.some((x) => /^images\//.test(quotePic(x))) ? STOCK : ""}<div class="cards types">${TYPES.map((x) => card("#quote-" + x.k, quotePic(x), x.name, x.text)).join("")}</div></div>`;
     const field = ([label, opt], n) => `<label>${esc(label)}${Array.isArray(opt) ? `<select id="q${n}" name="${esc(label)}">${opt.map((o) => `<option>${esc(o)}</option>`).join("")}</select>` : `<input id="q${n}" name="${esc(label)}" placeholder="${esc(opt)}">`}</label>`;
-    return `<div class="page wrap split"><div><div class="crumbs"><a href="#quote">Get a quote</a> / <span>${esc(t.name)}</span></div><h1>${esc(t.name)}</h1><p class="desc">Fill in what you know and skip the rest. Photos of the space help us the most.</p>${talk()}<p class="after" style="margin-top:20px"><a href="#quote" style="color:var(--link)">Choose a different project</a></p>${pic("", t.name)}</div>
+    return `<div class="page wrap split"><div><div class="crumbs"><a href="#quote">Get a quote</a> / <span>${esc(t.name)}</span></div><h1>${esc(t.name)}</h1><p class="desc">Fill in what you know and skip the rest. Photos of the space help us the most.</p>${talk()}<p class="after" style="margin-top:20px"><a href="#quote" style="color:var(--link)">Choose a different project</a></p>${pic(quotePic(t), t.name)}</div>
       <form id="form" novalidate><input type="hidden" name="Project" value="${esc(t.name)}">
       ${like ? `<p class="full like">Similar to: <b>${esc(like)}</b><input type="hidden" name="Similar to" value="${esc(like)}"></p>` : ""}
       <label>Name (required)<input id="f-name" name="Name" required autocomplete="name"></label><label>Email (required)<input id="f-email" name="email" type="email" required autocomplete="email"></label>
       <label>Phone<input id="f-phone" name="Phone" type="tel" autocomplete="tel"></label><label>Town<input id="f-town" name="Town" autocomplete="address-level2"></label>
       ${t.ask.map(field).join("")}
-      <label>Budget<select id="f-budget" name="Budget">${["Not sure yet", "Under $5,000", "$5,000 to $15,000", "$15,000 to $30,000", "$30,000 to $60,000", "Over $60,000"].map((o) => `<option>${o}</option>`).join("")}</select></label><label>When do you need it?<input id="f-when" name="Timeline" placeholder="e.g. this spring, no rush"></label>
+      <label>Budget<input id="f-budget" name="Budget" placeholder="e.g. $15,000, or not sure yet"></label><label>When do you need it?<input id="f-when" name="Timeline" placeholder="e.g. this spring, no rush"></label>
       <label class="full">Tell us about the project (required)<textarea id="f-details" name="Details" required placeholder="What you want built, where it goes and anything that matters to you"></textarea></label>
       <div class="full"><button type="button" class="drop" id="drop"><b>Add photos</b> of the space, sketches or inspiration<small>Up to 6 pictures. Tap to choose, or drag them here.</small></button><div class="thumbs" id="thumbs"></div></div>
       <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">

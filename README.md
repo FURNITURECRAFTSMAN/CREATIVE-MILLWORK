@@ -18,8 +18,14 @@
 
 **First-time setup:** in the repository, go to Settings > Pages and set Source to GitHub Actions.
 
+**Quote page and home page pictures:** `images/quote` holds one stand-in picture per project type. When a category gets its first real photo, the quote page uses that instead. `images/kitchen.jpg` is the finished side of the home page slider, and the drawing in `drawings.js` is traced from it, so the two change together.
+
 **Where the sample photos came from** (free to use under the Unsplash license):
 
+- `images/kitchen.jpg`: https://unsplash.com/photos/fio8T7t4AY8 by ASR Design Studio
+- `images/quote/other.jpg`: https://unsplash.com/photos/mVe9UcjlNic by Cameron Roberson
+- `images/quote/closet.jpg`: https://unsplash.com/photos/22bEhQA7SMo by Gabriel Rosenblut
+- Other pictures in `images/quote` and `images/about.jpg` are copies of the samples below
 - `Kitchens/Full Kitchens/sample-1.jpg`: https://unsplash.com/photos/-aDGbdTsBZg
 - `Kitchens/Full Kitchens/sample-2.jpg`: https://unsplash.com/photos/MP0bgaS_d1c
 - `Kitchens/Islands/sample-1.jpg`: https://unsplash.com/photos/Jl5BfxX089Q
