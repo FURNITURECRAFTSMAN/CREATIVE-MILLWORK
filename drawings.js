@@ -48,7 +48,7 @@
   const MATCH = [[/island/i, "island"], [/pantr|linen|tall|wardrobe|mudroom|locker|laundry/i, "tall"], [/bath|vanit/i, "vanity"], [/media|tv|entertain|fireplace/i, "media"], [/closet|dressing/i, "closet"], [/recept|desk|office|commerc|retail|store/i, "desk"], [/bar|restaurant|wine|coffee/i, "bar"], [/panel|trim|mould|mold|door|wainscot|millwork/i, "panel"], [/kitchen|cabinet/i, "kitchen"], [/./, "shelves"]];
   window.Drawings = {
     svg(name) { const d = pieces(84); SCENES[name](d); return `<svg class="dw line" viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d.o.join("")}</svg>`; },
-    hero: () => `<svg class="dw line plan" viewBox="0 0 2520 1680" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HERO}</svg>`,
+    hero: () => `<svg class="dw line plan" viewBox="0 100 2520 1362" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HERO}</svg>`,
     pick: (name) => MATCH.find(([re]) => re.test(name))[1],
   };
 })();
