@@ -59,11 +59,11 @@
   }
   function home() {
     const h = C.hero, p = picks(), ig = String(C.site.instagram || "").replace(/^@/, "");
-    return `<section class="hero"><div class="wrap intro"><h1>${esc(h.title)}</h1><div><p>${esc(h.text)}</p><div class="row"><a class="btn" href="#quote">Get a quote</a><a class="btn line" href="#work">See our work</a></div></div></div>
-      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<div class="built"><img src="images/kitchen.jpg" srcset="images/kitchen-phone.jpg 1800w, images/kitchen.jpg 2400w" sizes="(max-width: 1240px) 100vw, 1144px" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood" draggable="false"></div>
+    return `<section class="hero"><h1>${esc(h.title)}</h1><div class="show">
+      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<div class="built"><img src="images/kitchen.jpg" srcset="images/kitchen-phone.jpg 1800w, images/kitchen.jpg 2400w" sizes="(max-width: 900px) 100vw, 1300px" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood" draggable="false"></div>
         <input type="range" id="reveal" min="0" max="100" step="0.5" value="50" aria-label="Slide left to turn the kitchen drawing into the finished kitchen">
         <div class="grip"><svg viewBox="0 0 54 54"><path d="M21 19l-8 8 8 8M33 19l8 8-8 8"/></svg></div></div>
-      <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</section>
+      <p class="hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</div></section>
     <section class="sec"><div class="wrap"><div class="head"><h2>${esc(C.work.title)}</h2><div><p>${esc(C.work.text)}</p>${note(allPhotos())}</div></div>
       ${p.length ? `<div class="picks${p.length < 4 ? " few" : ""}">${p.map((x, n) => `<button type="button" class="pick" data-pick="${n}"><img src="${url(x.photos[0].thumb)}" alt="" loading="lazy"><span>${esc(x.title)}</span></button>`).join("")}</div>` : ""}
       ${catCards(cats, true)}<p class="after"><a class="btn line" href="#work">See all projects</a></p></div></section>
