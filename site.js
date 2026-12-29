@@ -60,7 +60,7 @@
   function home() {
     const h = C.hero, p = picks(), ig = String(C.site.instagram || "").replace(/^@/, "");
     return `<section class="hero"><div class="wrap intro"><h1>${esc(h.title)}</h1><div><p>${esc(h.text)}</p><div class="row"><a class="btn" href="#quote">Get a quote</a><a class="btn line" href="#work">See our work</a></div></div></div>
-      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<div class="built"><img src="images/kitchen.jpg" srcset="images/kitchen-phone.jpg 1800w, images/kitchen.jpg 2400w" sizes="(max-width: 760px) 135vw, 100vw" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood" draggable="false"></div>
+      ${h.image ? `<div class="stage"><img src="${url(h.image)}" alt=""></div>` : `<div class="stage" id="stage">${Drawings.hero()}<div class="built"><img src="images/kitchen.jpg" srcset="images/kitchen-phone.jpg 1800w, images/kitchen.jpg 2400w" sizes="(max-width: 1240px) 100vw, 1144px" alt="Finished kitchen with gray and white shaker cabinets, a walnut island, brass pulls and a wood-trimmed range hood" draggable="false"></div>
         <input type="range" id="reveal" min="0" max="100" step="0.5" value="50" aria-label="Slide left to turn the kitchen drawing into the finished kitchen">
         <div class="grip"><svg viewBox="0 0 54 54"><path d="M21 19l-8 8 8 8M33 19l8 8-8 8"/></svg></div></div>
       <p class="wrap hint">Drag across the kitchen to go from shop drawing to finished cabinets.${C.site.samplePhotos === false ? "" : " This kitchen is an example of the style we build."}</p>`}</section>
