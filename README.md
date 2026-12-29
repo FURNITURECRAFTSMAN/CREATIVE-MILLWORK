@@ -33,7 +33,7 @@
 - Other pictures in `images/quote`, `images/services` and `images/about.jpg` are copies of the samples below
 - `Kitchens/Full Kitchens/sample-1.jpg`: https://unsplash.com/photos/-aDGbdTsBZg
 - `Kitchens/Full Kitchens/sample-2.jpg`: https://unsplash.com/photos/MP0bgaS_d1c
-- `Kitchens/Islands/sample-1.jpg`: https://unsplash.com/photos/Jl5BfxX089Q
+- `Kitchens/Islands/sample-0.jpg`: https://unsplash.com/photos/i6SOaGYmNOA by Clay Banks
 - `Kitchens/Islands/sample-2.jpg`: https://unsplash.com/photos/RwXneIyqxAw
 - `Kitchens/Pantries/sample-1.jpg`: https://unsplash.com/photos/hYb7kbu4x7E
 - `Bathrooms/Vanities/sample-1.jpg`: https://unsplash.com/photos/FPim6ZLM6fc
