@@ -156,7 +156,7 @@
     return [...bits].map((x) => x.toString(16).padStart(2, "0")).join("") === HASH;
   }
   function gate(el, go) {
-    el.innerHTML = `<div class="page wrap pin"><h1>Tools</h1><p class="desc">For Creative Millwork only. Enter the PIN to open the job estimator and invoice maker.</p><form class="pin-form" novalidate><label>PIN<input type="password" inputmode="numeric" maxlength="4" autocomplete="off" autofocus></label><button class="btn">Open tools</button><p role="status"></p></form></div>`;
+    el.innerHTML = `<div class="page wrap pin"><h1>Tools</h1><p class="desc">For Creative Millwork only. Enter the PIN to open the tools.</p><form class="pin-form" novalidate><label>PIN<input type="password" inputmode="numeric" maxlength="4" autocomplete="off" autofocus></label><button class="btn">Open tools</button><p role="status"></p></form></div>`;
     const f = el.querySelector("form"), i = f.querySelector("input"), n = f.querySelector("p"), b = f.querySelector("button"); let busy = false; i.focus({ preventScroll: true });
     const go1 = async () => {
       if (busy) return; const pin = i.value.trim(); if (!/^\d{4}$/.test(pin)) { n.textContent = "Enter the 4-digit PIN."; return; }
@@ -166,15 +166,24 @@
     };
     f.onsubmit = (e) => { e.preventDefault(); go1(); }; i.oninput = () => { n.textContent = ""; if (i.value.length === 4) go1(); };
   }
+  /* every tool has its own page. To add one, add a line here: the address is #tools-<key> */
+  const LIST = [
+    { key: "estimator", name: "Job estimator", text: "Price a job from its sizes, material and extras.", open: (box, s) => openEstimator(box, s) },
+    { key: "invoice", name: "Invoice maker", text: "Fill in, save and print invoices and estimates.", open: (box, s) => Invoice.mount(box, s) },
+  ];
   window.Tools = {
+    title: (tab) => LIST.find((t) => "-" + t.key === tab)?.name || "Tools",
     mount(el, s, tab) {
       site = s; if (!isOpen()) return gate(el, () => this.mount(el, s, tab));
-      const link = (k, t) => `<a href="#tools${k}" ${tab === k ? 'aria-current="page"' : ""}>${t}</a>`;
-      el.innerHTML = `<div class="page wrap inv"><div class="tool-tabs">${link("", "Job estimator")}${link("-invoice", "Invoice maker")}<button type="button">Lock</button></div><div></div></div>`;
-      el.querySelector(".tool-tabs button").onclick = () => { opened = false; mem.set("sessionStorage", "cm-tools", null); this.mount(el, s, tab); };
-      const box = el.querySelector(".page > div:last-child"); if (tab === "-invoice") return Invoice.mount(box, s);
-      if (!est) { est = blank(); const d = mem.get("sessionStorage", "cm-estimate"); if (d && Array.isArray(d.rooms)) { est = { ...est, ...d }; est.rooms = d.rooms.filter((r) => JOBS.some((j) => j.k === r.k)).map((r) => ({ ...room(r.k), ...r, q: { ...r.q } })); } }
-      root = box; root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("toggle", (e) => { if (e.target.matches(".est-rates")) ratesOpen = e.target.open; }, true); draw();
+      const tool = LIST.find((t) => "-" + t.key === tab);
+      el.innerHTML = `<div class="page wrap inv"><div class="tool-top">${tool ? `<div class="crumbs"><a href="#tools">Tools</a> / <span>${tool.name}</span></div>` : ""}<button type="button">Lock</button></div><div></div></div>`;
+      el.querySelector(".tool-top button").onclick = () => { opened = false; mem.set("sessionStorage", "cm-tools", null); this.mount(el, s, tab); };
+      const box = el.querySelector(".page > div:last-child"); if (tool) return tool.open(box, s);
+      box.innerHTML = `<h1>Tools</h1><p class="desc">Pick a tool to open it.</p><div class="tool-list">${LIST.map((t) => `<a href="#tools-${t.key}"><h2>${t.name}</h2><p>${t.text}</p></a>`).join("")}</div>`;
     },
   };
+  function openEstimator(box) {
+      if (!est) { est = blank(); const d = mem.get("sessionStorage", "cm-estimate"); if (d && Array.isArray(d.rooms)) { est = { ...est, ...d }; est.rooms = d.rooms.filter((r) => JOBS.some((j) => j.k === r.k)).map((r) => ({ ...room(r.k), ...r, q: { ...r.q } })); } }
+      root = box; root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("toggle", (e) => { if (e.target.matches(".est-rates")) ratesOpen = e.target.open; }, true); draw();
+  }
 })();

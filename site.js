@@ -209,7 +209,7 @@
       html = i ? item(c, i) : c && !b ? category(c) : simple("That page has moved", "Try browsing all of our work instead."); title = i ? i.name : c ? c.name : "Not found";
     } else if (h === "quote" || h.startsWith("quote-")) { if (h === "quote") like = ""; html = quote(h.slice(6)); title = "Get a quote"; }
     else if (h === "invoice") { location.replace("#tools-invoice"); return; }   // the old address
-    else if (h === "tools" || h === "tools-invoice") { html = "<div></div>"; title = "Tools"; nav = "tools"; }
+    else if (h === "tools" || h.startsWith("tools-")) { html = "<div></div>"; title = Tools.title(h.slice(5)); nav = "tools"; }
     else if (h === "thanks") { html = simple("Thanks, your request is on its way", "We'll read it, look at your photos and get back to you."); title = "Request sent"; }
     else { anchor = h === "about" || h === "process" ? h : ""; nav = anchor; if (!(route.view === "home" && $(".hero"))) html = home(); }
     const view = html && title ? h : "home"; route = { h, view };
