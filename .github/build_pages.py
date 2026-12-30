@@ -23,6 +23,8 @@ business = {"@type": "HomeAndConstructionBusiness", "@id": base + "#business", "
             "image": base + "images/kitchen.jpg", "logo": base + "images/logo.png", "areaServed": [{"@type": "State", "name": n} for n in ("New York", "New Jersey")]}
 if digits: business["telephone"] = "+1-" + "-".join((digits[-10:-7], digits[-7:-4], digits[-4:]))
 if S.get("email"): business["email"] = S["email"]
+if S.get("address", {}).get("street"):
+    a = S["address"]; business["address"] = {"@type": "PostalAddress", "streetAddress": a["street"], "addressLocality": a["city"], "addressRegion": a["state"], "postalCode": a["zip"], "addressCountry": "US"}
 
 
 def head(page, title, desc, path, image, data):

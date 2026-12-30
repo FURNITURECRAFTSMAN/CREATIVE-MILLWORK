@@ -4,6 +4,7 @@
     "tagline": "Custom cabinets and architectural millwork",
     "email": "creativemillwork@gmail.com",
     "phone": "(347) 400-5021",
+    "address": { "street": "216 Vanderpool Street", "city": "Newark", "state": "NJ", "zip": "07114" },
     "area": "Serving New York and New Jersey",
     "instagram": "",
     "instagramFeed": "",

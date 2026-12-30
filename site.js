@@ -257,7 +257,7 @@
     $("#invoice-tab").hidden = s.invoiceTab === false;
     document.body.classList.toggle("caps", !!s.allCaps); $("#year").textContent = new Date().getFullYear();
     document.querySelectorAll("[data-bind]").forEach((el) => { el.textContent = s[el.dataset.bind] || ""; });
-    $("#contact").innerHTML = (s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : "") + (s.email ? `<a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : "") + (ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram @${esc(ig)}</a>` : "") + (s.area ? `<p>${esc(s.area)}</p>` : "");
+    $("#contact").innerHTML = (s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : "") + (s.email ? `<a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : "") + (ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram @${esc(ig)}</a>` : "") + (s.address?.street ? `<a class="addr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.address.street}, ${s.address.city}, ${s.address.state} ${s.address.zip}`)}" target="_blank" rel="noopener">${esc(s.address.street)}<br>${esc(s.address.city)}, ${esc(s.address.state)} ${esc(s.address.zip)}</a>` : "") + (s.area ? `<p>${esc(s.area)}</p>` : "");
     if (saved?.like) like = saved.like;
     if (document.body.dataset.page) return;   // service pages arrive finished
     addEventListener("hashchange", render); render();

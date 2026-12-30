@@ -22,7 +22,7 @@
   const FIELDS = ["no", "date", "terms", "due", "name", "address", "phone", "email", "client", "clientInfo", "job", "tax", "paid", "notes"];
   const nextNo = (no) => String(no).replace(/\d+(?=\D*$)/, (d) => String(+d + 1).padStart(d.length, "0"));
   function fresh(last) {   // a new invoice keeps the business details, tax rate and notes of the one before it, and counts up
-    const v = { no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? "", phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: last?.tax ?? "", paid: "", notes: last?.notes ?? "" };
+    const v = { no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? (site.address?.street ? `${site.address.street}\n${site.address.city}, ${site.address.state} ${site.address.zip}` : ""), phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: last?.tax ?? "", paid: "", notes: last?.notes ?? "" };
     applyTerms(v); return v;
   }
   const say = (m, err) => { const n = root?.querySelector("#inv-note"); if (n) { n.textContent = m; n.classList.toggle("err", !!err); } };
