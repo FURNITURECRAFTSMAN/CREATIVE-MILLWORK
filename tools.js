@@ -12,10 +12,10 @@
   /* ---------- the products are in catalog.js. Rates are built and finished, before installation ---------- */
   const { GROUPS, PRODUCTS, COLORS } = window.Catalog;
   const MATERIALS = [["paint", "Paint grade", 0], ["melamine", "Melamine", -20], ["laminate", "Laminate", -10], ["maple", "Maple", 10], ["redoak", "Red oak", 10], ["cherry", "Cherry", 25], ["whiteoak", "White oak", 25], ["walnut", "Walnut", 40]];
-  const DOORS = [["shaker", "Shaker", 0], ["slab", "Slab", 0], ["raised", "Raised panel", 10], ["inset", "Inset", 20], ["none", "No doors", 0]];
-  const JOBWIDE = [["install", "Installation, % of the work", 20], ["delivery", "Delivery, each job", 250], ["removal", "Removing old cabinets, each job", 500], ["minwidth", "Smallest cabinet width charged, inches", 18], ["spread", "Price range, plus or minus %", 15]];
+  const DOORS = [["shaker", "Shaker", 0], ["slab", "Slab", 0], ["raised", "Raised panel", 10], ["inset", "Inset", 20]];
+  const JOBWIDE = [["second", "Second door on a cabinet, $", 50], ["install", "Installation, % of the work", 20], ["delivery", "Delivery, each job", 150], ["removal", "Removing old cabinets, each job", 300], ["minwidth", "Smallest cabinet width charged, inches", 18], ["spread", "Price range, plus or minus %", 15], ["taxrate", "Sales tax %", 6.625]];
   const START = {};
-  for (const p of PRODUCTS) START[p.key] = p.rate;
+  for (const p of PRODUCTS) START[p.key] = p.rate; START.adjust = 0;   // adjust moves every price up or down together
   for (const p of [...MATERIALS, ...DOORS, ...JOBWIDE]) START[p[0]] = p[2];
   const cleanRates = (d) => { const o = {}; for (const k in START) if (d && d[k] !== "" && Number.isFinite(+d[k]) && Math.abs(+d[k]) < 1e6) o[k] = +d[k]; return o; };
   let mine = cleanRates(mem.get("localStorage", "cm-rates"));
@@ -41,16 +41,16 @@
   const qty = (it) => (/^\d{1,3}$/.test(String(it.qty).trim()) ? +it.qty : 0);
   function each(it) {   // price of one, or NaN when a size can't be read
     if (it.p === "custom") return Math.round(num(it.price) * 100);
-    const p = product(it.p), up = 1 + (rate(it.mat) + (p.plain ? 0 : rate(it.style))) / 100; if (sizesOf(it).some(([k]) => badSize(it, k))) return NaN;
+    const p = product(it.p), up = (1 + (rate(it.mat) + (p.plain ? 0 : rate(it.style))) / 100) * Math.max(0, 1 + rate("adjust") / 100), two = p.doors && it.n === "2"; if (sizesOf(it).some(([k]) => badSize(it, k))) return NaN;
     const w = inches(it.w), h = inches(it.h), d = inches(it.d), r = rate(p.key) * 100 * up;
-    if (p.how === "each") return Math.round(r); if (p.how === "len") return Math.round(r * w / 12); if (p.how === "area") return Math.round(r * w * h / 144);
-    return Math.round(r * Math.max(w, rate("minwidth")) / 12 * Math.max(.5, 1 + (h / p.h - 1) / 2 + (d / p.d - 1) / 4));   // half of any extra height and a quarter of any extra depth is charged
+    if (p.how === "each") return Math.round(r * (two ? 2 : 1)); if (p.how === "len") return Math.round(r * w / 12); if (p.how === "area") return Math.round(r * w * h / 144);
+    return Math.round(r * Math.max(w, rate("minwidth")) / 12 * Math.max(.5, 1 + (h / p.h - 1) / 2 + (d / p.d - 1) / 4) + (two ? rate("second") * 100 * Math.max(0, 1 + rate("adjust") / 100) : 0));   // half of any extra height and a quarter of any extra depth is charged
   }
   let est = null;
-  const blank = () => ({ items: [], mat: "paint", style: "shaker", install: true, delivery: true, removal: false });
-  function totals() {   // before sales tax, which goes on the estimate or invoice itself
+  const blank = () => ({ items: [], mat: "paint", style: "shaker", install: true, delivery: true, removal: false, tax: false });
+  function totals() {   // sales tax only when it is switched on for this job
     const work = est.items.reduce((n, it) => n + each(it) * qty(it), 0), cost = { install: Math.round(work * rate("install") / 100), delivery: work ? Math.round(rate("delivery") * 100) : 0, removal: work ? Math.round(rate("removal") * 100) : 0 };
-    const total = work + ["install", "delivery", "removal"].reduce((n, k) => n + (est[k] ? cost[k] : 0), 0), s = Math.min(90, Math.max(0, rate("spread"))) / 100, near = (c) => Math.round(c / 10000) * 10000;
+    const before = work + ["install", "delivery", "removal"].reduce((n, k) => n + (est[k] ? cost[k] : 0), 0), tax = Math.round(before * rate("taxrate") / 100), total = before + (est.tax ? tax : 0), s = Math.min(90, Math.max(0, rate("spread"))) / 100, near = (c) => Math.round(c / 10000) * 10000; cost.tax = tax;
     return { work, ...cost, total, low: near(total * (1 - s)), high: near(total * (1 + s)) };
   }
 
@@ -58,26 +58,31 @@
   const label = (list, k) => list.find((m) => m[0] === k)?.[1] || "";
   const nameOf = (it) => (it.p === "custom" ? it.what.trim() || "Custom work" : product(it.p).name);
   const sizeText = (it) => { if (it.p === "custom") return ""; const p = product(it.p); if (p.how === "len") return feet(inches(it.w)); return sizesOf(it).map(([k, n]) => `${short(inches(it[k]))} ${n.toLowerCase()}`).join(", "); };
-  const lookText = (it) => (it.p === "custom" ? "" : label(MATERIALS, it.mat) + (product(it.p).plain || it.style === "none" ? "" : `, ${label(DOORS, it.style).toLowerCase()} doors`));
-  const picture = (it) => (it.p === "custom" ? `<svg viewBox="0 0 240 190" aria-hidden="true"><rect x="60" y="35" width="120" height="120" rx="4" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="9 8"/><path d="M120 70v50M95 95h50" stroke="currentColor" stroke-width="5"/></svg>` : Catalog.draw(it.p, { w: inches(it.w), h: inches(it.h), d: inches(it.d), mat: it.mat, style: it.style }));
-  const start = (k) => { const p = product(k); return p ? { p: k, w: typed(p.w), h: p.h ? typed(p.h) : "", d: p.d ? typed(p.d) : "", qty: "1", mat: est.mat, style: est.style, what: "", price: "" } : { p: "custom", w: "", h: "", d: "", qty: "1", mat: "paint", style: "none", what: "", price: "" }; };
+  const lookText = (it) => (it.p === "custom" ? "" : label(MATERIALS, it.mat) + (product(it.p).plain ? "" : `, ${label(DOORS, it.style).toLowerCase()}`) + (product(it.p).doors ? (it.n === "2" ? ", double doors" : ", single door") : product(it.p).plain ? "" : " fronts"));
+  const picture = (it) => (it.p === "custom" ? `<svg viewBox="0 0 240 190" aria-hidden="true"><rect x="60" y="35" width="120" height="120" rx="4" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="9 8"/><path d="M120 70v50M95 95h50" stroke="currentColor" stroke-width="5"/></svg>` : `<img src="${Catalog.photo(it.p, it)}" alt="" width="600" height="475" loading="lazy">`);
+  const sketch = (it) => Catalog.draw(it.p, { w: inches(it.w), h: inches(it.h), d: inches(it.d), mat: it.mat, style: it.style, n: it.n });
+  const usual = (p, w) => (p.doors ? (p.how === "each" || w <= 24 ? "1" : "2") : "");
+  const start = (k) => { const p = product(k); return p ? { p: k, w: typed(p.w), h: p.h ? typed(p.h) : "", d: p.d ? typed(p.d) : "", qty: "1", mat: est.mat, style: est.style, n: usual(p, p.w), what: "", price: "" } : { p: "custom", w: "", h: "", d: "", qty: "1", mat: "paint", style: "", n: "", what: "", price: "" }; };
 
   /* ---------- the store ---------- */
   let root = null, site = {}, ratesOpen = false, group = "kitchen";
-  const from = (p) => { const c = whole(each(start(p.key))); return p.how === "len" ? `${money(Math.round(rate(p.key) * (1 + rate(est.mat) / 100) * 100))} a foot` : p.how === "area" ? `${money(Math.round(rate(p.key) * (1 + rate(est.mat) / 100) * 100))} a square foot` : p.how === "each" ? c : `${c} at ${short(p.w)}`; };
+  const perUnit = (p) => money(Math.round(rate(p.key) * (1 + rate(est.mat) / 100) * Math.max(0, 1 + rate("adjust") / 100) * 100));
+  const from = (p) => { const c = whole(each(start(p.key))); return p.how === "len" ? `${perUnit(p)} a foot` : p.how === "area" ? `${perUnit(p)} a square foot` : p.how === "each" ? c : `${c} at ${short(p.w)}`; };
   const goods = () => `${PRODUCTS.filter((p) => p.group === group).map((p) => `<button type="button" class="good" data-do="pick" data-k="${p.key}">${picture(start(p.key))}<b>${p.name}</b><span>${from(p)}</span></button>`).join("")}<button type="button" class="good" data-do="pick" data-k="custom">${picture({ p: "custom" })}<b>Something else</b><span>Your own price</span></button>`;
   const cart = () => est.items.map((it, n) => `<li><button type="button" class="cart-open" data-do="edit" data-n="${n}" aria-label="Change ${esc(nameOf(it))}">${picture(it)}<span><b>${qty(it) > 1 ? qty(it) + " x " : ""}${esc(nameOf(it))}</b><small>${[sizeText(it), lookText(it)].filter(Boolean).join("<br>")}</small></span><em>${whole(each(it) * qty(it))}</em></button><button type="button" class="cart-drop" data-do="remove" data-n="${n}" aria-label="Remove ${esc(nameOf(it))}">×</button></li>`).join("");
   const tick = (k, name) => `<label class="tick"><input type="checkbox" data-job="${k}" ${est[k] ? "checked" : ""}><span>${name}</span><b data-a="${k}">${whole(totals()[k])}</b></label>`;
   const count = () => est.items.reduce((n, it) => n + qty(it), 0);
+  const priceBox = () => { const t = totals(); return `<div class="est-price"><b>${money(t.total)}</b><p>${t.total ? `Tell the client about ${whole(t.low)} to ${whole(t.high)}. ` : ""}${est.tax ? "Sales tax is included." : "No sales tax."}</p></div>`; };
   function panel() {
-    const t = totals(); if (!est.items.length) return `<h2>This job</h2><p class="est-none">Nothing here yet. Tap a picture to add it.</p>`;
-    return `<h2>This job</h2><ul class="cart">${cart()}</ul><div class="est-ticks">${tick("install", "Installation")}${tick("delivery", "Delivery")}${tick("removal", "Remove old cabinets")}</div>
-      <div class="est-price"><b>${money(t.total)}</b><p>${t.total ? `Tell the client about ${whole(t.low)} to ${whole(t.high)}. ` : ""}Before sales tax.</p></div>
+    if (!est.items.length) return `<h2>This job</h2><p class="est-none">Nothing here yet. Tap a picture to add it.</p>`;
+    return `<h2>This job</h2><ul class="cart">${cart()}</ul><div class="est-ticks">${tick("install", "Installation")}${tick("delivery", "Delivery")}${tick("removal", "Remove old cabinets")}${tick("tax", "Sales tax")}${est.tax ? `<label class="tax-rate">Tax rate %<input data-rate="taxrate" inputmode="decimal" autocomplete="off" value="${rate("taxrate")}"></label>` : ""}</div>
+      ${priceBox()}
       <div class="est-go"><button type="button" class="btn" data-do="Estimate">Make estimate</button><button type="button" class="btn line" data-do="Invoice">Make invoice</button><button type="button" class="est-clear" data-do="clear">Start over</button><span id="est-note" role="status"></span></div>`;
   }
   const rateBox = (k, name, unit) => `<label>${name}${unit ? `, ${unit}` : ""}<input data-rate="${k}" inputmode="${START[k] < 0 ? "text" : "decimal"}" autocomplete="off" value="${rate(k)}"></label>`;
   const UNIT = { cab: "$ per foot wide", len: "$ per foot", area: "$ per sq ft", each: "$ each" };
   const ratesHtml = () => `<details class="est-rates" ${ratesOpen ? "open" : ""}><summary>Shop rates</summary><p>These are starting numbers. Change them to what the shop charges. Rates cover building and finishing a usual size. Taller or deeper pieces cost more, and installation is added at the end. Changes stay on this device only, so save a file to use them on another one.</p>
+    <div class="all-prices"><label>All prices, % up or down<input data-rate="adjust" inputmode="text" autocomplete="off" value="${rate("adjust")}"></label><p>Moves every product together. Type -10 to take 10% off, or 15 to add 15%.</p></div>
     <div class="inv-bar"><button type="button" class="btn line" data-do="rates-save">Save rates to a file</button><button type="button" class="btn line" data-do="rates-open">Open a rates file</button><button type="button" class="btn line" data-do="rates-reset">Back to starting rates</button><span id="rate-note" role="status"></span></div>
     ${GROUPS.map(([g, name]) => `<h3>${name}</h3><div class="est-grid">${PRODUCTS.filter((p) => p.group === g).map((p) => rateBox(p.key, p.name, UNIT[p.how])).join("")}</div>`).join("")}
     <h3>Materials, % added</h3><div class="est-grid">${MATERIALS.map((p) => rateBox(p[0], p[1])).join("")}</div><h3>Doors, % added</h3><div class="est-grid">${DOORS.map((p) => rateBox(p[0], p[1])).join("")}</div><h3>Whole job</h3><div class="est-grid">${JOBWIDE.map((p) => rateBox(p[0], p[1])).join("")}</div></details>`;
@@ -97,15 +102,16 @@
   /* ---------- the window where the size is typed ---------- */
   let now = null, at = -1;
   const total1 = () => { const c = each(now) * qty(now); return Number.isNaN(c) || !c ? "" : money(c); };
-  const remark = () => { if (now.p === "custom") return ""; const p = product(now.p), w = inches(now.w); return [p.how === "cab" && w > 0 && w < rate("minwidth") && `Priced as ${short(rate("minwidth"))} wide, the smallest width charged.`, p.how === "each" && "Same price for any size.", p.top && (/sink|vanity|floating/.test(p.key) ? "Countertop, sink and faucet are not included." : "Countertop is not included."), p.key === "oven" && "The oven is not included.", p.key === "media" && "The TV is not included."].filter(Boolean).join(" "); };
+  const remark = () => { if (now.p === "custom") return ""; const p = product(now.p), w = inches(now.w); return [p.how === "cab" && w > 0 && w < rate("minwidth") && `Priced as ${short(rate("minwidth"))} wide, the smallest width charged.`, p.how === "each" && "Same price for any size.", p.doors && p.how === "cab" && now.n === "1" && w > 24 && "That is wide for one door. Most single doors are 24 inches or less.", p.doors && p.how === "cab" && now.n === "2" && w > 0 && w < 21 && "That is narrow for two doors.", p.top && (/sink|vanity|floating/.test(p.key) ? "Countertop, sink and faucet are not included." : "Countertop is not included."), p.key === "oven" && "The oven is not included.", p.key === "media" && "The TV is not included."].filter(Boolean).join(" "); };
   const sizeNote = (k) => (badSize(now, k) ? "Type it like 30 1/2" : inches(now[k]) >= 48 ? feet(inches(now[k])) : "");
   function pick(it, n) {
     now = { ...it }; at = n; const p = product(it.p), dlg = root.querySelector("dialog");
     const size = ([k, name]) => `<label>${name}<input data-s="${k}" autocomplete="off" ${/^\d*$/.test(now[k]) ? 'inputmode="text"' : ""} placeholder="Inches" value="${esc(now[k])}"><small data-h="${k}">${sizeNote(k)}</small></label>`;
-    dlg.innerHTML = `<form class="pick-in" novalidate><button type="button" class="pick-x" data-do="close" aria-label="Close">×</button><div class="pick-pic" id="pick-pic">${picture(now)}</div><div class="pick-form"><h2 id="pick-name">${p ? p.name : "Something else"}</h2>
+    dlg.innerHTML = `<form class="pick-in" novalidate><button type="button" class="pick-x" data-do="close" aria-label="Close">×</button><div class="pick-pic"><div id="pick-pic">${picture(now)}</div>${p ? `<figure class="to-size"><div id="pick-sketch">${sketch(now)}</div><figcaption>Your size</figcaption></figure>` : ""}</div><div class="pick-form"><h2 id="pick-name">${p ? p.name : "Something else"}</h2>
       ${p ? `<div class="pick-sizes">${SIZES[p.how].map(size).join("")}</div><p class="pick-tip">Sizes in inches.</p>
       <fieldset><legend>Material</legend><div class="woods">${MATERIALS.map(([k, m]) => `<label><input type="radio" name="mat" data-s="mat" value="${k}" ${now.mat === k ? "checked" : ""}><i style="background:${COLORS[k]}"></i><span>${m}</span></label>`).join("")}</div></fieldset>
-      ${p.plain ? "" : `<label>Doors<select data-s="style">${DOORS.map(([k, m]) => `<option value="${k}" ${now.style === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}` : `<label>What is it?<input data-s="what" placeholder="e.g. Dining table, repair" value="${esc(now.what)}"></label><label>Price for one<input data-s="price" inputmode="decimal" placeholder="0.00" value="${esc(now.price)}"></label>`}
+      ${p.doors ? `<fieldset><legend>${p.how === "each" ? "How many doors" : "Doors"}</legend><div class="pair">${[["1", "Single"], ["2", "Double"]].map(([k, m]) => `<label><input type="radio" name="n" data-s="n" value="${k}" ${now.n === k ? "checked" : ""}><span>${m}</span></label>`).join("")}</div></fieldset>` : ""}
+      ${p.plain ? "" : `<label>${p.doors ? "Door style" : "Door and drawer style"}<select data-s="style">${DOORS.map(([k, m]) => `<option value="${k}" ${now.style === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}` : `<label>What is it?<input data-s="what" placeholder="e.g. Dining table, repair" value="${esc(now.what)}"></label><label>Price for one<input data-s="price" inputmode="decimal" placeholder="0.00" value="${esc(now.price)}"></label>`}
       <div class="pick-end"><div class="many"><span>How many</span><div><button type="button" data-do="less" aria-label="One less">-</button><input data-s="qty" inputmode="numeric" aria-label="How many" value="${esc(now.qty)}"><button type="button" data-do="more" aria-label="One more">+</button></div></div><b id="pick-price">${total1()}</b></div>
       <p class="pick-tip" id="pick-remark">${remark()}</p><button class="btn">${n < 0 ? "Add to job" : "Save changes"}</button></div></form>`;
     dlg.querySelector("form").onsubmit = (e) => { e.preventDefault(); add(); }; dlg.showModal();
@@ -113,7 +119,7 @@
   }
   function change() {
     const dlg = root.querySelector("dialog"); for (const h of dlg.querySelectorAll("[data-h]")) { h.textContent = sizeNote(h.dataset.h); h.classList.toggle("bad", badSize(now, h.dataset.h)); }
-    dlg.querySelector("#pick-price").textContent = total1(); dlg.querySelector("#pick-remark").textContent = remark(); if (now.p !== "custom") dlg.querySelector("#pick-pic").innerHTML = picture(now);
+    dlg.querySelector("#pick-price").textContent = total1(); dlg.querySelector("#pick-remark").textContent = remark(); if (now.p !== "custom") { dlg.querySelector("#pick-sketch").innerHTML = sketch(now); const im = dlg.querySelector("#pick-pic img"), src = Catalog.photo(now.p, now); if (im.getAttribute("src") !== src) im.src = src; }
   }
   function add() {
     const dlg = root.querySelector("dialog"), bad = sizesOf(now).find(([k]) => badSize(now, k)), go = (k, m) => { dlg.querySelector(`[data-s="${k}"]`).focus(); dlg.querySelector("#pick-remark").textContent = m; };
@@ -129,7 +135,7 @@
     extra("Installation", "install"); extra("Delivery", "delivery"); extra("Removing old cabinets", "removal"); return out;
   }
   function send(kind, force) {
-    if (!Invoice.from({ kind, items: lines() }, site, force)) { const n = root.querySelector("#est-note"); n.classList.remove("bad"); n.innerHTML = `The invoice maker has work that isn't saved. <button type="button" class="btn line" data-do="${kind}" data-force="1">Replace it</button> <a href="#tools-invoice">Go and save it</a>`; return; }
+    if (!Invoice.from({ kind, items: lines(), tax: est.tax ? String(rate("taxrate")) : "" }, site, force)) { const n = root.querySelector("#est-note"); n.classList.remove("bad"); n.innerHTML = `The invoice maker has work that isn't saved. <button type="button" class="btn line" data-do="${kind}" data-force="1">Replace it</button> <a href="#tools-invoice">Go and save it</a>`; return; }
     location.hash = "tools-invoice";
   }
   function saveRates() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ creativeMillworkRates: 1, ...START, ...mine }, null, 1)], { type: "application/json" })); a.download = "Creative Millwork rates.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); tell("#rate-note", "Rates file saved"); }
@@ -140,8 +146,13 @@
   }
   function onInput(e) {
     const el = e.target, d = el.dataset;
-    if (d.s) { now[d.s] = el.value; return change(); }
-    if (d.rate) { const s = el.value.replace(/[$,%\s]/g, ""), ok = /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) && (MATERIALS.concat(DOORS).some((m) => m[0] === d.rate) || +s >= 0); el.setAttribute("aria-invalid", !ok); if (!ok) return; mine[d.rate] = +s; mem.set("localStorage", "cm-rates", mine); root.querySelector("#est-goods").innerHTML = goods(); return refresh(); }
+    if (d.s) {
+      now[d.s] = el.value; const p = product(now.p);
+      if (d.s === "n") { now.nPicked = true; if (p.how === "each") { const a = now.n === "2" ? p.w : p.w * 2; if (inches(now.w) === a) { now.w = typed(now.n === "2" ? p.w * 2 : p.w); root.querySelector('dialog [data-s="w"]').value = now.w; } } }
+      if (d.s === "w" && p.doors && p.how === "cab" && !now.nPicked && inches(now.w) > 0) { now.n = usual(p, inches(now.w)); root.querySelector(`dialog [name="n"][value="${now.n}"]`).checked = true; }   // the usual number of doors for the width, until one is picked
+      return change();
+    }
+    if (d.rate) { const s = el.value.replace(/[$,%\s]/g, ""), ok = /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) && (d.rate === "adjust" ? +s >= -90 : MATERIALS.concat(DOORS).some((m) => m[0] === d.rate) || +s >= 0); el.setAttribute("aria-invalid", !ok); if (!ok) return; mine[d.rate] = +s; mem.set("localStorage", "cm-rates", mine); root.querySelector("#est-goods").innerHTML = goods(); if (el.closest("#est-sum")) { root.querySelector(".est-price").outerHTML = priceBox(); root.querySelector('[data-a="tax"]').textContent = whole(totals().tax); float(); const o = root.querySelector('.est-rates [data-rate="taxrate"]'); if (o) o.value = s; return; } return refresh(); }
     if (d.job) { est[d.job] = el.checked; refresh(); root.querySelector(`[data-job="${d.job}"]`).focus(); }
   }
   function onClick(e) {
@@ -198,7 +209,7 @@
   function openEstimator(box) {
       if (!est) {   // pick up where a refresh left off
       est = blank(); const d = mem.get("sessionStorage", "cm-estimate");
-      if (d && Array.isArray(d.items)) { for (const k in est) if (typeof d[k] === typeof est[k] && k !== "items") est[k] = d[k]; est.items = d.items.filter((it) => it && (it.p === "custom" || product(it.p))).map((it) => ({ ...start(it.p), ...it })).filter((it) => each(it) >= 0 && qty(it)); }
+      if (d && Array.isArray(d.items)) { for (const k in est) if (typeof d[k] === typeof est[k] && k !== "items") est[k] = d[k]; est.items = d.items.filter((it) => it && (it.p === "custom" || product(it.p))).map((it) => ({ ...start(it.p), ...it, style: DOORS.some((x) => x[0] === it.style) ? it.style : "shaker" })).filter((it) => each(it) >= 0 && qty(it)); }
     }
     root = box; root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("toggle", (e) => { if (e.target.matches(".est-rates")) ratesOpen = e.target.open; }, true); draw();
   }

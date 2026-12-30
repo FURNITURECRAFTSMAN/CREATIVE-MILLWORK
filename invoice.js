@@ -19,10 +19,11 @@
   const applyTerms = (v) => { if (v.terms === "" || !day(v.date)) return; const d = day(v.date); d.setDate(d.getDate() + +v.terms); v.due = iso(d); };
 
   const row = () => ({ what: "", qty: "1", price: "" });
+  let lastTax = "6.625";   // New Jersey rate, used when the tax switch is turned on
   const FIELDS = ["kind", "no", "date", "terms", "due", "name", "address", "phone", "email", "client", "clientInfo", "job", "tax", "paid", "notes"];
   const nextNo = (no) => String(no).replace(/\d+(?=\D*$)/, (d) => String(+d + 1).padStart(d.length, "0"));
   function fresh(last) {   // a new invoice keeps the business details, tax rate and notes of the one before it, and counts up
-    const v = { kind: last?.kind || "Invoice", no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? (site.address?.street ? `${site.address.street}\n${site.address.city}, ${site.address.state} ${site.address.zip}` : ""), phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: last?.tax ?? "", paid: "", notes: last?.notes ?? "" };
+    const v = { kind: last?.kind || "Invoice", no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? (site.address?.street ? `${site.address.street}\n${site.address.city}, ${site.address.state} ${site.address.zip}` : ""), phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: "", paid: "", notes: last?.notes ?? "" };
     applyTerms(v); return v;
   }
   /* the same page makes an estimate or an invoice, with its own words */
@@ -36,7 +37,7 @@
   const inp = (k, label, extra = "") => `<label>${label}<input id="inv-${k}" data-k="${k}" value="${esc(cur[k])}" ${extra}></label>`;
   const area = (k, label, ph) => `<label>${label}<textarea id="inv-${k}" data-k="${k}" rows="3" placeholder="${esc(ph)}">${esc(cur[k])}</textarea></label>`;
   const itemRow = (r, n) => `<div class="inv-row" data-n="${n}"><label><span>Description</span><textarea data-i="what" rows="1" placeholder="e.g. Shaker kitchen cabinets, painted">${esc(r.what)}</textarea></label><label><span>Qty</span><input data-i="qty" inputmode="decimal" value="${esc(r.qty)}"></label><label><span>Price each</span><input data-i="price" inputmode="decimal" placeholder="0.00" value="${esc(r.price)}"></label><div class="inv-amt"><span>Amount</span><b>${money(line(r))}</b></div><button type="button" data-act="drop" aria-label="Remove line ${n + 1}">×</button></div>`;
-  const sums = () => { const t = totals(cur); return `<div><span>Subtotal</span><b>${money(t.sub)}</b></div><div><span>Sales tax</span><b>${money(t.tax)}</b></div><div><span>Total</span><b>${money(t.total)}</b></div><div><span>Paid so far</span><b>${money(t.paid)}</b></div><div class="due"><span>Balance due</span><b>${money(t.due)}</b></div>`; };
+  const sums = () => { const t = totals(cur); return `<div><span>Subtotal</span><b>${money(t.sub)}</b></div>${cur.tax !== "" ? `<div><span>Sales tax</span><b>${money(t.tax)}</b></div>` : ""}<div><span>Total</span><b>${money(t.total)}</b></div><div><span>Paid so far</span><b>${money(t.paid)}</b></div><div class="due"><span>Balance due</span><b>${money(t.due)}</b></div>`; };
   function draw() {
     root.innerHTML = `<div><h1>Invoice maker</h1><p class="desc">Fill in the ${word()}, then save it to your computer or print it. This website doesn't keep a copy, so save before you leave.</p>
       <div class="inv-bar"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn line" data-act="print">Print</button><button type="button" class="btn line" data-act="open">Open existing</button><button type="button" class="btn line" data-act="new">Start new</button><span id="inv-note" role="status"></span></div>
@@ -46,7 +47,7 @@
         <div class="inv-cols"><fieldset><legend>Bill to</legend>${inp("client", "Client name")}${area("clientInfo", "Client address and contact", "Street\nTown, state, ZIP\nPhone or email")}</fieldset><fieldset><legend>Project</legend>${area("job", "Job name or address", "e.g. Kitchen remodel, 12 Main Street")}</fieldset></div>
         <fieldset><legend>Work and materials</legend><div id="inv-items">${cur.items.map(itemRow).join("")}</div><button type="button" class="btn line" data-act="add">Add a line</button></fieldset>
         <div class="inv-cols"><fieldset><legend>Notes</legend>${area("notes", "Payment instructions or notes", "e.g. Make checks payable to Creative Millwork")}</fieldset>
-        <fieldset><legend>Totals</legend><div class="inv-two">${inp("tax", "Sales tax %", 'inputmode="decimal" placeholder="0"')}${inp("paid", "Deposit or paid so far", 'inputmode="decimal" placeholder="0.00"')}</div><div class="inv-sums" id="inv-sums">${sums()}</div></fieldset></div>
+        <fieldset><legend>Totals</legend><label class="tick"><input type="checkbox" id="inv-taxed" ${cur.tax !== "" ? "checked" : ""}><span>Charge sales tax</span></label><div class="inv-two">${cur.tax !== "" ? inp("tax", "Sales tax %", 'inputmode="decimal" placeholder="0"') : ""}${inp("paid", "Deposit or paid so far", 'inputmode="decimal" placeholder="0.00"')}</div><div class="inv-sums" id="inv-sums">${sums()}</div></fieldset></div>
       </div></div>`;
     root.querySelectorAll("textarea").forEach(grow);
   }
@@ -165,7 +166,9 @@
   addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
 
   function onInput(e) {
-    const el = e.target, k = el.dataset.k, i = el.dataset.i; if (!k && !i) return;
+    const el = e.target, k = el.dataset.k, i = el.dataset.i;
+    if (el.id === "inv-taxed") { if (!el.checked) lastTax = cur.tax || lastTax; cur.tax = el.checked ? lastTax : ""; dirty = true; draw(); return root.querySelector("#inv-taxed").focus(); }
+    if (!k && !i) return;
     if (k === "kind") {
       cur.kind = el.value; if (isEst(cur) && cur.terms === "0") cur.terms = "30"; if (!isEst(cur) && cur.terms === "60") cur.terms = "30"; applyTerms(cur);
       if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; else if (!isEst(cur) && cur.notes.trim() === EST_NOTE) cur.notes = "";
@@ -191,7 +194,7 @@
   window.Invoice = {
     from(d, s, force) {   // numbers sent over by the job estimator
       if (dirty && !force) return false;
-      site = s; cur = fresh(cur); cur.kind = d.kind; cur.items = d.items; if (cur.notes.trim() === EST_NOTE) cur.notes = ""; if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; if (cur.terms !== "") applyTerms(cur); return dirty = true;
+      site = s; cur = fresh(cur); cur.kind = d.kind; cur.items = d.items; cur.tax = d.tax; if (cur.notes.trim() === EST_NOTE) cur.notes = ""; if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; if (cur.terms !== "") applyTerms(cur); return dirty = true;
     },
     mount(el, s) { site = s; cur ||= fresh(); root = document.createElement("div"); el.replaceChildren(root); root.addEventListener("input", onInput); root.addEventListener("click", onClick); draw(); if (dirty) say("Not saved yet"); },
   };
