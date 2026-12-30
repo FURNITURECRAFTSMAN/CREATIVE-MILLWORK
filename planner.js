@@ -176,7 +176,7 @@
   let lib3 = null; const from = (document.currentScript?.src || "").split("?")[1], load3 = () => (lib3 ||= import(new URL(`planner3d.js${from ? "?" + from : ""}`, document.baseURI).href).catch((e) => { lib3 = null; throw e; }));
   async function view3d(el, p, hooks) {
     el.innerHTML = `<p class="v3-wait">Building the 3D view</p>`;
-    try { const m = await load3(); if (el.isConnected) return m.viewer(el, p, hooks); } catch (e) { console.error(e); if (el.isConnected) el.innerHTML = `<p class="v3-wait">The 3D view can't open in this browser. The other drawings still show the plan.</p>`; } return null;
+    try { const m = await load3(); if (el.isConnected) return m.viewer(el, p, hooks); } catch (e) { console.error(e); if (el.isConnected) el.innerHTML = `<p class="v3-wait">The 3D view can't open in this browser, so here is the layout from above.</p>`; } return null;
   }
   async function picture(p) {   // one sheet for the email: the 3D view, the plan and every wall
     const v = planView(p), fs = walls(p).map((w) => [w, front(p, w)]), W = Math.max(v.vb[2], ...fs.map(([, f]) => f.W)) + 24; let y = 26, s = T(W / 2, 14, `${Y0(p).name} plan`, 9, 'font-weight="700"') + `<g transform="translate(${(W - v.vb[2]) / 2 - v.vb[0]} ${y - v.vb[1]})">${v.svg}</g>`; y += v.vb[3] + 10;
@@ -212,31 +212,33 @@
   const opts = (list, v) => list.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("");
   function tray() {
     const o = plan.items[sel], nm = o && KINDS[o.k][0];
-    return `${o ? `<div class="pl-sel"><b>${nm}</b><div><button type="button" data-p="back" aria-label="Move ${nm} left">‹</button><button type="button" data-p="on" aria-label="Move ${nm} right">›</button></div><label>Width<input data-f="w" autocomplete="off" value="${esc(Tools.typed(o.w))}"></label><label>From left<input data-f="s" autocomplete="off" value="${esc(Tools.typed(fromLeft(plan, o)))}"></label>${walls(plan).length > 1 ? `<button type="button" class="pl-text" data-p="wall">Other wall</button>` : ""}<button type="button" class="pl-text" data-p="drop">Remove</button></div>` : `<p class="pl-tip">${plan.type === "kitchen" && !plan.items.some((x) => ["base", "drawers", "upper"].includes(x.k)) ? "Now add the cabinets you want." : "Tap a piece to move it, type its exact size or remove it."}</p>`}
+    return `${o ? `<div class="pl-sel"><b>${nm}</b><div><button type="button" data-p="back" aria-label="Move ${nm} left">‹</button><button type="button" data-p="on" aria-label="Move ${nm} right">›</button></div><label>Width<input data-f="w" autocomplete="off" value="${esc(Tools.typed(o.w))}"></label><label>From left<input data-f="s" autocomplete="off" value="${esc(Tools.typed(fromLeft(plan, o)))}"></label>${walls(plan).length > 1 ? `<button type="button" class="pl-text" data-p="wall">Other wall</button>` : ""}<button type="button" class="pl-text" data-p="drop">Remove</button></div>` : `<p class="pl-tip">${plan.type === "kitchen" && !plan.items.some((x) => ["base", "drawers", "upper"].includes(x.k)) ? "Now add the cabinets you want." : "Pick a piece to type its exact size or remove it."}</p>`}
+      ${plan.items.length ? `<label class="pl-pick">Pieces<select data-pick><option value="-1">Pick one to change</option>${plan.items.map((x, n) => `<option value="${n}" ${n === sel ? "selected" : ""}>${KINDS[x.k][0]}, ${inch(x.w)}${walls(plan).length > 1 ? ", " + WALLS[x.wall].toLowerCase() : ""}</option>`).join("")}</select></label>` : ""}
       <div class="pl-adds"><span>Add</span>${kindsOf(plan).filter((k) => plan.items.filter((x) => x.k === k).length < (MAX[k] || 30)).map((k) => `<button type="button" class="chip" data-add="${k}">${KINDS[k][0]}</button>`).join("")}${plan.type === "kitchen" ? `<button type="button" class="chip pl-fill" data-p="fill">Fill the empty space</button>` : ""}${plan.items.length ? `<button type="button" class="pl-text" data-p="empty">Clear all</button>` : ""}</div><p class="pl-msg" role="status">${esc(msg)}</p>`;
   }
   const look = () => `<img src="${Catalog.photo(Y0(plan).pic, { style: plan.style || "shaker", n: "2", mat: plan.mat || "paint" })}" alt="Example of this look" width="600" height="475">`;
   const field = (k, label, v) => `<label class="pl-len">${label}<input autocomplete="off" data-len="${k}" value="${esc(Tools.typed(v))}"></label>`;
   const sizes = () => walls(plan).map((w) => field(w, plan.type === "built-in" ? "Wall width" : WALLS[w], plan.len[w])).join("") + (plan.shape === "two" ? field("across", "Between the walls", plan.len.across) : "") + field("ceil", "Ceiling height", plan.ceil) + (plan.tall ? field("tall", plan.type === "built-in" ? "Built-in height" : "Shelving height", plan.tall) : "");
   function draw() {
-    const v = planView(plan, sel, true), s = root.querySelector("#pl-plan"), f = document.activeElement?.closest?.(".pl-item[data-n]")?.dataset.n;
+    const v = planView(plan, sel, true), s = root.querySelector("#pl-plan") || document.createElementNS("http://www.w3.org/2000/svg", "svg"), f = document.activeElement?.closest?.(".pl-item[data-n]")?.dataset.n;
     s.setAttribute("viewBox", v.vb.map((n) => +n.toFixed(1)).join(" ")); s.innerHTML = v.svg;
     if (held) { held.setAttribute("opacity", 0); held.setAttribute("pointer-events", "none"); held.removeAttribute("data-n"); held.removeAttribute("tabindex"); held.setAttribute("aria-hidden", "true"); s.append(held); }   // the piece a finger is on has to stay in the page, or the phone stops reporting the finger
-    for (const x of root.querySelectorAll(".pl-tray")) x.innerHTML = tray(); root.querySelector("#pl-fronts").innerHTML = frontsHtml(plan); three?.update(plan, sel); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
+    for (const x of root.querySelectorAll(".pl-tray")) x.innerHTML = tray(); three?.update(plan, sel); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
   }
   function page() {
     const Y = Y0(plan), ready = plan.type === "built-in", shapes = ready ? Object.entries(READY).map(([k, [n, pic]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.start}"><img src="${Catalog.photo(pic, { style: "shaker", mat: "whiteoak" })}" alt="" width="600" height="475"><span>${n}</span></button>`) : Object.entries(SHAPES).map(([k, [n]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.shape}">${icon(k)}<span>${n}</span></button>`);
     root.innerHTML = `<div class="page wrap plan"><div class="crumbs"><a href="#quote">Get a quote</a> / <a href="#quote-${plan.type}">${Y.name}</a> / <span>Plan your ${Y.word}</span></div><h1>Plan your ${Y.word}</h1><p class="desc">Sizes are in inches, like 96 or 96 1/2. Close is fine. We measure everything before we build.</p>
-      <div class="pl"><div class="pl-a"><h2>${ready ? "Start with" : "Shape"}</h2><div class="pl-shapes${ready ? " pics" : ""}">${shapes.join("")}</div>
+      <div class="pl"><div class="pl-b"><div class="v3" id="pl-3d"></div><div id="pl-flat"></div><p class="pl-how">Tap a piece, then drag it to move it. Drag anywhere else to turn the room.</p><div class="pl-tray"></div></div>
+        <div class="pl-a"><h2>${ready ? "Start with" : "Shape"}</h2><div class="pl-shapes${ready ? " pics" : ""}">${shapes.join("")}</div>
           <h2>Size in inches</h2><div class="pl-lens">${sizes()}${Y.islands ? `<label class="pl-len">Island<select data-o="island">${opts(Y.islands.map((n) => [n, n ? inch(n) + " long" : "None"]), plan.island)}</select></label>` : ""}</div></div>
-        <div class="pl-b"><h2>Layout</h2><svg id="pl-plan" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="group" aria-label="${Y.name} from above"></svg><div class="pl-tray"></div></div>
         <div class="pl-c"><h2>Look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${Y.woods.map(([k, n]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${n}</span></label>`).join("")}</div><label>Door and drawer style<select data-o="style">${opts(STYLES, plan.style)}</select></label>${plan.type === "bathroom" ? `<label>Vanity<select data-o="float">${opts([[0, "On the floor"], [1, "Floating"]], plan.float ? 1 : 0)}</select></label>` : ""}</div></div></div></div>
-      <h2>3D view</h2><p class="desc">Tap a cabinet, then drag it to move it. Drag anywhere else to turn the room.</p><div class="v3" id="pl-3d"></div><div class="pl-tray under3d"></div><h2 class="pl-h">Front views</h2><div class="pl-fronts" id="pl-fronts"></div>
       <div class="pl-done"><button type="button" class="btn" data-p="use">Use this plan in my quote request</button><button type="button" class="pl-text" data-p="reset">Start over</button></div></div>`;
     const old = three?.kitchen, box = root.querySelector("#pl-3d"); three = null; draw(); old?.dispose(); view3d(box, plan, {   // what a tap or a drag in the 3D view does
       pick(n) { sel = n; msg = ""; draw(); }, size: (n) => plan.items[n],
       move(n, w, want) { const o = plan.items[n]; if (!o) return; const s = snap(plan, o, w, want); if (s !== null && (w !== o.wall || s !== o.s)) { o.wall = w; o.s = s; draw(); } },
-    }).then((v) => { if (v && box.isConnected) { three = v; v.update(plan, sel); } });
+    }).then((v) => { if (!box.isConnected) return; if (v) { three = v; v.update(plan, sel); return; }
+      root.querySelector("#pl-flat").innerHTML = `<svg id="pl-plan" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="group" aria-label="${Y.name} from above"></svg>`; root.querySelector(".pl-how").textContent = "Drag things to where they go, or tap one to change it."; draw();   // without 3D, the flat layout takes its place
+    });
   }
   function nudge(d) {   // steps along the wall, and jumps over whatever is in the way
     const o = plan.items[sel]; if (!o) return; const s = spot(plan, o, o.wall, o.s + d);
@@ -283,7 +285,7 @@
       if (k) { plan[k] = k === "island" ? +el.value : k === "float" ? el.value === "1" : el.value; if (k === "island") { roomForIsland(); const x = root.querySelector('[data-len="across"]'); if (x) x.value = Tools.typed(plan.len.across); } if (k === "mat" || k === "style") root.querySelector("#pl-pic").innerHTML = look(); msg = ""; draw(); }
     });
     root.addEventListener("change", (e) => {   // on change, so typing 120 doesn't pass through 12
-      const el = e.target, k = el.dataset.len;
+      const el = e.target, k = el.dataset.len; if (el.matches("[data-pick]")) { sel = +el.value; msg = ""; draw(); return root.querySelector("[data-pick]")?.focus({ preventScroll: true }); }
       if (k) { const [ok, n] = check(el); if (!ok) return; if (k === "ceil" || k === "tall") plan[k] = n; else plan.len[k] = n; const lost = settle(plan); sel = -1; msg = lost.length ? `Taken out because it no longer fits: ${lost.join(", ").toLowerCase()}.` : ""; draw(); }
       if (!el.dataset.f) return; const o = plan.items[sel]; if (!o) return; const n = eighth(Tools.inches(el.value)), left = fromLeft(plan, o);
       if (el.dataset.f === "w") { if (!(n >= 6 && n <= 240)) msg = "Type a width from 6 to 240 inches."; else { const old = o.w; o.w = n; const s = spot(plan, o, o.wall, flip(o) ? plan.len[o.wall] - left - n : left); if (s === null) { o.w = old; msg = "There isn't room for that width on this wall."; } else { o.s = s; msg = ""; } } }
@@ -299,6 +301,6 @@
         : `<div class="full pl-box"><div>${type === "built-in" ? `<img src="${Catalog.photo("bookcase", { mat: "whiteoak" })}" alt="" width="600" height="475">` : icon(Y.first)}</div><div><b>Want to plan your ${Y.word} first?</b><p>${Y.offer} It's optional.</p><a class="btn line" href="#quote-plan-${type}">Plan my ${Y.word}</a></div></div>`;
     },
     attached: (type) => { const s = Object.hasOwn(TYPES, type) && load(type); return s && s.using ? s.plan : null; }, remove(type) { load(type).using = false; keep(type); }, sent() { for (const k in TYPES) { delete saved[k]; try { sessionStorage.removeItem("cm-plan-" + k); } catch {} } },
-    words, encode, decode, cabinets, planSvg, picture, view3d, islandAt, starter, fill, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
+    words, encode, decode, cabinets, planSvg, frontsHtml, picture, view3d, islandAt, starter, fill, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
   };
 })();

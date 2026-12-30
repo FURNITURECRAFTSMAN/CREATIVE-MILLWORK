@@ -178,9 +178,9 @@ class Kitchen {
 
 export function viewer(el, plan, hooks) {   // turns with a drag, zooms with two fingers or the buttons. With hooks, a tap picks a piece and a drag moves the picked one
   const k = new Kitchen(600, 400), cv = k.renderer.domElement; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Your plan in 3D"); cv.tabIndex = 0;
-  el.innerHTML = `<div class="v3-bar"><button type="button" data-v="in" aria-label="Closer">+</button><button type="button" data-v="out" aria-label="Farther">-</button><button type="button" data-v="reset">Reset view</button></div>`; el.prepend(cv);
+  el.innerHTML = `<div class="v3-bar"><button type="button" data-v="in" aria-label="Closer">+</button><button type="button" data-v="out" aria-label="Farther">-</button><button type="button" data-v="above">From above</button><button type="button" data-v="reset">Reset</button></div>`; el.prepend(cv);
   let queued = 0; const ask = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (el.isConnected && !k.gone) k.draw(); else end(); }); };
-  const fit = () => { const w = el.clientWidth; if (w) { k.size(w, Math.round(w * (w < 560 ? .8 : .56))); ask(); } }, eye = new ResizeObserver(() => (el.isConnected ? fit() : end())), end = () => { eye.disconnect(); k.dispose(); };
+  const fit = () => { const w = el.clientWidth; if (w) { k.size(w, Math.round(w * (w < 560 ? .86 : w < 800 ? .72 : .56))); ask(); } }, eye = new ResizeObserver(() => (el.isConnected ? fit() : end())), end = () => { eye.disconnect(); k.dispose(); };
   const zoom = (f) => { k.zoom = Math.min(1.5, Math.max(.35, k.zoom * f)); ask(); }, tilt = (v) => { k.tilt = Math.min(1.45, Math.max(.05, v)); };
   const on = new Map(); let gap = 0, drag = null, from = null, went = 0;
   cv.addEventListener("pointerdown", (e) => {
@@ -203,7 +203,7 @@ export function viewer(el, plan, hooks) {   // turns with a drag, zooms with two
   });
   cv.addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY > 0 ? 1.08 : .93); } }, { passive: false });
   cv.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (d) { e.preventDefault(); k.turn += d[0]; tilt(k.tilt + d[1]); ask(); } if (e.key === "+" || e.key === "=") zoom(.88); if (e.key === "-") zoom(1.14); });
-  el.querySelector(".v3-bar").onclick = (e) => { const a = e.target.dataset.v; if (a === "in") zoom(.86); if (a === "out") zoom(1.16); if (a === "reset") { k.reset(); ask(); } };
+  el.querySelector(".v3-bar").onclick = (e) => { const a = e.target.dataset.v; if (a === "in") zoom(.86); if (a === "out") zoom(1.16); if (a === "above") { k.turn = 0; k.tilt = 1.45; k.zoom = 1; ask(); } if (a === "reset") { k.reset(); ask(); } };
   k.show(plan); fit(); eye.observe(el); let next = null; const update = (p, n = -1) => { const first = !next; next = [p, n]; if (first) requestAnimationFrame(() => { const [q, m] = next; next = null; if (k.gone) return; k.follow(q); k.draw(); k.mark(m); k.draw(); }); };   // at most once per frame
   return { update, kitchen: k };
 }

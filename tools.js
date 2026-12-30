@@ -93,7 +93,7 @@
   const planBox = () => {
     if (!sentPlan) return ""; const p = sentPlan.plan; if (!p) return `<div class="plan-in"><p>This plan link is incomplete. Copy the whole link from the email and try again.</p></div>`;
     const n = Planner.cabinets(p).length, done = est.plans.includes(sentPlan.code);
-    return `<div class="plan-in"><div>${Planner.planSvg(p)}<div class="v3" id="plan-3d"></div></div><div><h2>Customer's ${Planner.word(p)} plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} ${n === 1 ? "piece" : "pieces"} to the job</button>`}</div></div>`;
+    return `<div class="plan-in"><div>${Planner.planSvg(p)}<div class="v3" id="plan-3d"></div></div><div><h2>Customer's ${Planner.word(p)} plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} ${n === 1 ? "piece" : "pieces"} to the job</button>`}</div><details class="plan-fronts" open><summary>Front views</summary><div class="pl-fronts">${Planner.frontsHtml(p)}</div></details></div>`;
   };
   function draw() {
     root.innerHTML = `<h1>Job estimator</h1><p class="desc">Tap a picture, type the size and add it to the job.</p>
