@@ -46,18 +46,18 @@
 
   /* ---------- the sums, in whole cents ---------- */
   let est = null;
-  const blank = () => ({ rooms: [], install: true, delivery: true, removal: false, discount: "", tax: "" });
-  const room = (k) => ({ k, label: "", mat: "paint", style: k === "closet" ? "none" : "shaker", q: {}, what: "", price: "" });
+  const blank = () => ({ rooms: [], install: true, delivery: true, removal: false });
+  const room = (k) => ({ k, mat: "paint", style: k === "closet" ? "none" : "shaker", q: {}, what: "", price: "" });
   function price(r, p) {
     const j = jobOf(r), q = read(p[2], r.q[p[0]]); if (!q) return q;   // 0 or not readable
     const main = j.parts.includes(p), up = main ? 1 + (rate(r.mat) + (j.cab ? rate(r.style) : 0)) / 100 : 1;
     return Math.round(q * rate(p[0]) * up * 100);
   }
   const roomTotal = (r) => r.k === "other" ? Math.round(num(r.price) * 100) : partsOf(jobOf(r)).reduce((n, p) => n + (price(r, p) || 0), 0);
-  function totals() {
-    const work = est.rooms.reduce((n, r) => n + roomTotal(r), 0), install = est.install ? Math.round(work * rate("install") / 100) : 0, delivery = est.delivery && work ? Math.round(rate("delivery") * 100) : 0, removal = est.removal && work ? Math.round(rate("removal") * 100) : 0;
-    const before = work + install + delivery + removal, off = Math.round(before * Math.min(100, num(est.discount)) / 100), sub = before - off, tax = Math.round(sub * num(est.tax) / 100), total = sub + tax, s = Math.min(90, Math.max(0, rate("spread"))) / 100, near = (c) => Math.round(c / 10000) * 10000;
-    return { work, install, delivery, removal, off, tax, total, low: near(total * (1 - s)), high: near(total * (1 + s)) };
+  function totals() {   // before sales tax, which goes on the estimate or invoice itself
+    const work = est.rooms.reduce((n, r) => n + roomTotal(r), 0), cost = { install: Math.round(work * rate("install") / 100), delivery: work ? Math.round(rate("delivery") * 100) : 0, removal: work ? Math.round(rate("removal") * 100) : 0 };
+    const total = work + ["install", "delivery", "removal"].reduce((n, k) => n + (est[k] ? cost[k] : 0), 0), s = Math.min(90, Math.max(0, rate("spread"))) / 100, near = (c) => Math.round(c / 10000) * 10000;
+    return { work, ...cost, total, low: near(total * (1 - s)), high: near(total * (1 + s)) };
   }
 
   /* ---------- the estimator page ---------- */
@@ -69,33 +69,29 @@
   function roomCard(r, n) {
     const j = jobOf(r), top = `<div class="est-top"><h2>${j.name}</h2><b data-t="${n}">${money(roomTotal(r))}</b><button type="button" data-do="remove" data-r="${n}" aria-label="Remove ${j.name}">×</button></div>`;
     if (r.k === "other") return `<section class="est-room">${top}<div class="est-grid two"><label>What is it?<input data-r="${n}" data-f="what" placeholder="e.g. Dining table, repair" value="${esc(r.what)}"></label><label>Your price<input data-r="${n}" data-f="price" inputmode="decimal" placeholder="0.00" value="${esc(r.price)}"></label></div></section>`;
-    return `<section class="est-room">${top}<div class="est-grid"><label>Room name<input data-r="${n}" data-f="label" placeholder="Optional" value="${esc(r.label)}"></label>${pickList(n, "mat", "Material", MATERIALS)}${j.cab ? pickList(n, "style", "Doors", DOORS) : ""}</div>
-      <div class="est-grid">${j.parts.map((p) => measure(r, n, p)).join("")}</div>${j.cab ? `<h3>Extras</h3><div class="est-grid">${EXTRAS.map((p) => measure(r, n, p)).join("")}</div>` : ""}</section>`;
+    return `<section class="est-room">${top}<div class="est-grid">${j.parts.map((p) => measure(r, n, p)).join("")}</div><div class="est-grid">${pickList(n, "mat", "Material", MATERIALS)}${j.cab ? pickList(n, "style", "Doors", DOORS) : ""}</div>${j.cab ? `<details class="est-more" ${EXTRAS.some((p) => String(r.q[p[0]] ?? "").trim()) ? "open" : ""}><summary>Add extras</summary><div class="est-grid">${EXTRAS.map((p) => measure(r, n, p)).join("")}</div></details>` : ""}</section>`;
   }
-  const sums = () => {
-    const t = totals(), line = (k, c, show) => show ? `<div><span>${k}</span><b>${money(c)}</b></div>` : "";
-    return `${line("Work", t.work, true)}${line("Installation", t.install, est.install)}${line("Delivery", t.delivery, est.delivery)}${line("Removal", t.removal, est.removal)}${line("Discount", -t.off, t.off)}${line("Sales tax", t.tax, t.tax)}<div class="due"><span>Total</span><b>${money(t.total)}</b></div>${t.total ? `<p>Rough range to tell the client: <b>${whole(t.low)} to ${whole(t.high)}</b></p>` : ""}`;
-  };
+  const sums = () => { const t = totals(); return `<b>${money(t.total)}</b><p>${t.total ? `Tell the client about ${whole(t.low)} to ${whole(t.high)}. ` : ""}Before sales tax.</p>`; };
   const rateBox = ([k, name], unit, starting) => `<label>${name}${unit ? `, ${unit}` : ""}<input data-rate="${k}" inputmode="${starting < 0 ? "text" : "decimal"}" autocomplete="off" value="${rate(k)}"></label>`;
   const ratesHtml = () => `<details class="est-rates" ${ratesOpen ? "open" : ""}><summary>Shop rates</summary><p>These are starting numbers. Change them to what the shop charges. Rates cover building and finishing. Installation is added at the end. Changes stay on this device only, so save a file to use them on another one.</p>
     <div class="inv-bar"><button type="button" class="btn line" data-do="rates-save">Save rates to a file</button><button type="button" class="btn line" data-do="rates-open">Open a rates file</button><button type="button" class="btn line" data-do="rates-reset">Back to starting rates</button><span id="rate-note" role="status"></span></div>
     ${JOBS.filter((j) => j.parts.length).map((j) => `<h3>${j.name}</h3><div class="est-grid">${j.parts.map((p) => rateBox(p, "$ per " + (p[2] === "ft" ? "foot" : p[2] === "each" ? "piece" : p[2]))).join("")}</div>`).join("")}
     <h3>Extras</h3><div class="est-grid">${EXTRAS.map((p) => rateBox(p, "$ per " + (p[2] === "ft" ? "foot" : "piece"))).join("")}</div>
     <h3>Materials, % added</h3><div class="est-grid">${MATERIALS.map((p) => rateBox(p, "", p[2])).join("")}</div><h3>Doors, % added</h3><div class="est-grid">${DOORS.map((p) => rateBox(p, "", p[2])).join("")}</div><h3>Whole job</h3><div class="est-grid">${JOBWIDE.map((p) => rateBox(p, "")).join("")}</div></details>`;
-  const tick = (k, label) => `<label class="tick"><input type="checkbox" data-job="${k}" ${est[k] ? "checked" : ""}>${label}</label>`;
+  const tick = (k, label) => `<label class="tick"><input type="checkbox" data-job="${k}" ${est[k] ? "checked" : ""}><span>${label}</span><b data-a="${k}">${whole(totals()[k])}</b></label>`;
   function draw() {
-    root.innerHTML = `<h1>Job estimator</h1><p class="desc">Add each part of the job and type the sizes in inches, or like 10' 6". Measure cabinets along the wall.</p>
-      <div class="est"><div><h2 class="est-ask">${est.rooms.length ? "Add another" : "What are you pricing?"}</h2><div class="chips est-add">${JOBS.map((j) => `<button type="button" class="chip" data-do="add" data-k="${j.k}">+ ${j.name}</button>`).join("")}</div>
-        ${est.rooms.map(roomCard).join("")}${ratesHtml()}</div>
-      <aside class="est-sum" id="est-sum"><h2>Estimate</h2><div class="est-ticks">${tick("install", "Installation")}${tick("delivery", "Delivery")}${tick("removal", "Remove old cabinets")}</div>
-        <div class="inv-two"><label>Discount %<input data-job="discount" inputmode="decimal" placeholder="0" value="${esc(est.discount)}"></label><label>Sales tax %<input data-job="tax" inputmode="decimal" placeholder="0" value="${esc(est.tax)}"></label></div>
-        <div class="inv-sums" id="est-sums">${sums()}</div>
-        <div class="est-go"><button type="button" class="btn" data-do="Estimate">Make an estimate for the client</button><button type="button" class="btn line" data-do="Invoice">Make an invoice</button><button type="button" class="btn line" data-do="clear">Start over</button><span id="est-note" role="status"></span></div></aside></div>
+    const add = `<h2 class="est-ask">${est.rooms.length ? "Add another" : "What are you pricing?"}</h2><div class="chips est-add">${JOBS.map((j) => `<button type="button" class="chip" data-do="add" data-k="${j.k}">${j.name}</button>`).join("")}</div>`;
+    root.innerHTML = `<h1>Job estimator</h1><p class="desc">Pick a job and type the sizes in inches.</p>
+      <div class="est ${est.rooms.length ? "" : "empty-est"}"><div>${est.rooms.map(roomCard).join("")}${add}${ratesHtml()}</div>
+      <aside class="est-sum" id="est-sum"><h2>Price</h2><div class="est-price" id="est-sums">${sums()}</div>
+        <div class="est-ticks">${tick("install", "Installation")}${tick("delivery", "Delivery")}${tick("removal", "Remove old cabinets")}</div>
+        <div class="est-go"><button type="button" class="btn" data-do="Estimate">Make estimate</button><button type="button" class="btn line" data-do="Invoice">Make invoice</button><button type="button" class="est-clear" data-do="clear">Start over</button><span id="est-note" role="status"></span></div></aside></div>
       <button type="button" class="est-float" data-do="jump"><span>Total</span><b id="est-float">${money(totals().total)}</b></button>`;
   }
   const keep = () => mem.set("sessionStorage", "cm-estimate", est);
   function refresh() {
     root.querySelector("#est-sums").innerHTML = sums(); root.querySelector("#est-float").textContent = money(totals().total);
+    for (const b of root.querySelectorAll("[data-a]")) b.textContent = whole(totals()[b.dataset.a]);
     est.rooms.forEach((r, n) => { root.querySelector(`[data-t="${n}"]`).textContent = money(roomTotal(r)); if (r.k !== "other") for (const p of partsOf(jobOf(r))) { const h = root.querySelector(`[data-h="${n}-${p[0]}"]`); h.textContent = hint(r, p); h.classList.toggle("bad", Number.isNaN(read(p[2], r.q[p[0]]))); } });
     keep();
   }
@@ -109,15 +105,15 @@
       if (r.k === "other") { add(r.what.trim() || "Custom work", c); continue; }
       const mat = MATERIALS.find((m) => m[0] === r.mat)[1], door = DOORS.find((d) => d[0] === r.style)[1];
       const list = partsOf(j).filter((p) => price(r, p)).map((p) => { const q = read(p[2], r.q[p[0]]); return `${p[1]}: ${p[2] === "ft" ? feet(q * 12) : p[2] === "each" ? q : q + " sq ft"}`; });
-      add(`${r.label.trim() || j.name}\n${mat}${j.cab && r.style !== "none" ? `, ${door.toLowerCase()} doors` : ""}\n${list.join("\n")}`, c);
+      add(`${j.name}\n${mat}${j.cab && r.style !== "none" ? `, ${door.toLowerCase()} doors` : ""}\n${list.join("\n")}`, c);
     }
-    if (t.install) add("Installation", t.install); if (t.delivery) add("Delivery", t.delivery); if (t.removal) add("Removing old cabinets", t.removal); if (t.off) add(`Discount (${num(est.discount)}%)`, -t.off);
+    if (est.install && t.install) add("Installation", t.install); if (est.delivery && t.delivery) add("Delivery", t.delivery); if (est.removal && t.removal) add("Removing old cabinets", t.removal);
     return out;
   }
   function send(kind, force) {
-    const bad = root.querySelector("small.bad"); if (bad) { bad.parentElement.querySelector("input").focus(); return tell("#est-note", "Fix the size marked in red first.", true); }
-    if (!totals().total) return tell("#est-note", "Add a job and its sizes first.", true);
-    if (!Invoice.from({ kind, items: lines(), tax: String(num(est.tax) || "") }, site, force)) { const n = root.querySelector("#est-note"); n.classList.remove("bad"); n.innerHTML = `The invoice maker has work that isn't saved. <button type="button" class="btn line" data-do="${kind}" data-force="1">Replace it</button> <a href="#tools-invoice">Go and save it</a>`; return; }
+    const bad = root.querySelector("small.bad"); if (bad) { const more = bad.closest("details"); if (more) more.open = true; bad.parentElement.querySelector("input").focus(); return tell("#est-note", "Fix the size marked in red first.", true); }
+    if (!totals().total) return tell("#est-note", "Pick a job and type a size first.", true);
+    if (!Invoice.from({ kind, items: lines() }, site, force)) { const n = root.querySelector("#est-note"); n.classList.remove("bad"); n.innerHTML = `The invoice maker has work that isn't saved. <button type="button" class="btn line" data-do="${kind}" data-force="1">Replace it</button> <a href="#tools-invoice">Go and save it</a>`; return; }
     location.hash = "tools-invoice";
   }
   function saveRates() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ creativeMillworkRates: 1, ...START, ...mine }, null, 1)], { type: "application/json" })); a.download = "Creative Millwork rates.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); tell("#rate-note", "Rates file saved"); }
@@ -183,7 +179,7 @@
     },
   };
   function openEstimator(box) {
-      if (!est) { est = blank(); const d = mem.get("sessionStorage", "cm-estimate"); if (d && Array.isArray(d.rooms)) { est = { ...est, ...d }; est.rooms = d.rooms.filter((r) => JOBS.some((j) => j.k === r.k)).map((r) => ({ ...room(r.k), ...r, q: { ...r.q } })); } }
+      if (!est) { est = blank(); const d = mem.get("sessionStorage", "cm-estimate"); if (d && Array.isArray(d.rooms)) { for (const k of ["install", "delivery", "removal"]) if (typeof d[k] === "boolean") est[k] = d[k]; est.rooms = d.rooms.filter((r) => JOBS.some((j) => j.k === r.k)).map((r) => ({ ...room(r.k), ...r, q: { ...r.q } })); } }
       root = box; root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("toggle", (e) => { if (e.target.matches(".est-rates")) ratesOpen = e.target.open; }, true); draw();
   }
 })();

@@ -191,7 +191,7 @@
   window.Invoice = {
     from(d, s, force) {   // numbers sent over by the job estimator
       if (dirty && !force) return false;
-      site = s; cur = fresh(cur); cur.kind = d.kind; cur.items = d.items; cur.tax = d.tax; if (cur.notes.trim() === EST_NOTE) cur.notes = ""; if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; if (cur.terms !== "") applyTerms(cur); return dirty = true;
+      site = s; cur = fresh(cur); cur.kind = d.kind; cur.items = d.items; if (cur.notes.trim() === EST_NOTE) cur.notes = ""; if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; if (cur.terms !== "") applyTerms(cur); return dirty = true;
     },
     mount(el, s) { site = s; cur ||= fresh(); root = document.createElement("div"); el.replaceChildren(root); root.addEventListener("input", onInput); root.addEventListener("click", onClick); draw(); if (dirty) say("Not saved yet"); },
   };
