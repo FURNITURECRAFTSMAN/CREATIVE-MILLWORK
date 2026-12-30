@@ -20,7 +20,7 @@ ld = lambda d: '<script type="application/ld+json">' + json.dumps(d, ensure_asci
 
 digits = re.sub(r"\D", "", S.get("phone", ""))
 business = {"@type": "HomeAndConstructionBusiness", "@id": base + "#business", "name": S["name"], "url": base,
-            "image": base + "images/kitchen.jpg", "areaServed": [{"@type": "State", "name": n} for n in ("New York", "New Jersey")]}
+            "image": base + "images/kitchen.jpg", "logo": base + "images/logo.png", "areaServed": [{"@type": "State", "name": n} for n in ("New York", "New Jersey")]}
 if digits: business["telephone"] = "+1-" + "-".join((digits[-10:-7], digits[-7:-4], digits[-4:]))
 if S.get("email"): business["email"] = S["email"]
 

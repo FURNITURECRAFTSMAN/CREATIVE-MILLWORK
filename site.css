@@ -33,7 +33,8 @@ body.caps h1 { font-size: clamp(28px, 3.1vw, 40px); } .brand, nav .btn { white-s
 .top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 70px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 750; font-stretch: 116%; letter-spacing: -.01em; text-decoration: none; }
-.mark { width: 34px; height: 34px; flex: none; fill: var(--link); } .mark .m { fill: #d79a4c; } :root[data-theme="dark"] .mark { fill: #fff; } @media (max-width: 420px) { .brand { font-size: 16.5px; gap: 10px; } } footer .mark { width: 56px; height: 56px; margin-bottom: 16px; fill: #fff; } footer .mark .m { fill: #e3b06d; } footer strong { display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mark { width: auto; height: 46px; flex: none; fill: var(--link); } .mark .m { fill: #d79a4c; } :root[data-theme="dark"] .mark { fill: #fff; } @media (max-width: 420px) { .brand { font-size: 16.5px; gap: 10px; } } footer .mark { width: 230px; height: auto; margin-bottom: 18px; fill: #fff; } footer .mark .m { fill: #e3b06d; } footer strong { display: block; }
 nav { display: flex; align-items: center; gap: 6px; }
 nav a:not(.btn) { padding: 11px 14px; text-decoration: none; font-weight: 550; } nav a:not(.btn):hover, nav a.on:not(.btn) { color: var(--link); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 #theme { width: 44px; height: 44px; margin-right: 8px; padding: 11px; border: 0; background: none; color: inherit; cursor: pointer; } #theme circle { fill: none; stroke: currentColor; stroke-width: 2; } #theme path { fill: currentColor; }
