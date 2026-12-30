@@ -148,8 +148,8 @@
   }
 
   /* ---------- the PIN ---------- */
-  const isOpen = () => mem.get("sessionStorage", "cm-tools") === HASH || opened;
-  let opened = false;
+  mem.set("sessionStorage", "cm-tools", null);   // an earlier version remembered the PIN
+  let opened = false;   // never saved, so the PIN is asked for each time Tools is opened. Going from tool to tool doesn't ask again
   async function check(pin) {
     const hex = (s) => Uint8Array.from(s.match(/../g), (x) => parseInt(x, 16)), key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: hex(SALT), iterations: ROUNDS, hash: "SHA-256" }, key, 256));
@@ -162,7 +162,7 @@
       if (busy) return; const pin = i.value.trim(); if (!/^\d{4}$/.test(pin)) { n.textContent = "Enter the 4-digit PIN."; return; }
       busy = b.disabled = true; n.textContent = "Checking"; let ok = false;
       try { ok = await check(pin); } catch { n.textContent = "This browser can't check the PIN. Try a newer one."; busy = b.disabled = false; return; }
-      busy = b.disabled = false; if (ok) { opened = true; mem.set("sessionStorage", "cm-tools", HASH); if (f.isConnected) go(); } else { i.value = ""; n.textContent = "That PIN isn't right. Try again."; i.focus(); }
+      busy = b.disabled = false; if (ok) { opened = true; if (f.isConnected) go(); } else { i.value = ""; n.textContent = "That PIN isn't right. Try again."; i.focus(); }
     };
     f.onsubmit = (e) => { e.preventDefault(); go1(); }; i.oninput = () => { n.textContent = ""; if (i.value.length === 4) go1(); };
   }
@@ -173,11 +173,11 @@
   ];
   window.Tools = {
     title: (tab) => LIST.find((t) => "-" + t.key === tab)?.name || "Tools",
+    leave() { opened = false; },
     mount(el, s, tab) {
-      site = s; if (!isOpen()) return gate(el, () => this.mount(el, s, tab));
+      site = s; if (!opened) return gate(el, () => this.mount(el, s, tab));
       const tool = LIST.find((t) => "-" + t.key === tab);
-      el.innerHTML = `<div class="page wrap inv"><div class="tool-top">${tool ? `<div class="crumbs"><a href="#tools">Tools</a> / <span>${tool.name}</span></div>` : ""}<button type="button">Lock</button></div><div></div></div>`;
-      el.querySelector(".tool-top button").onclick = () => { opened = false; mem.set("sessionStorage", "cm-tools", null); this.mount(el, s, tab); };
+      el.innerHTML = `<div class="page wrap inv">${tool ? `<div class="crumbs"><a href="#tools">Tools</a> / <span>${tool.name}</span></div>` : ""}<div></div></div>`;
       const box = el.querySelector(".page > div:last-child"); if (tool) return tool.open(box, s);
       box.innerHTML = `<h1>Tools</h1><p class="desc">Pick a tool to open it.</p><div class="tool-list">${LIST.map((t) => `<a href="#tools-${t.key}"><h2>${t.name}</h2><p>${t.text}</p></a>`).join("")}</div>`;
     },

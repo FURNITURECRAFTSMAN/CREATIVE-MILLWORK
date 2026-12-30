@@ -212,6 +212,7 @@
     else if (h === "tools" || h.startsWith("tools-")) { html = "<div></div>"; title = Tools.title(h.slice(5)); nav = "tools"; }
     else if (h === "thanks") { html = simple("Thanks, your request is on its way", "We'll read it, look at your photos and get back to you."); title = "Request sent"; }
     else { anchor = h === "about" || h === "process" ? h : ""; nav = anchor; if (!(route.view === "home" && $(".hero"))) html = home(); }
+    if (nav !== "tools") Tools.leave();
     const view = html && title ? h : "home"; route = { h, view };
     if (html) { app.innerHTML = html; if (nav === "tools") Tools.mount(app, C.site, h.slice(5)); wireStage(); wireForm(); wireInstagram(); }
     document.body.classList.toggle("on-tools", nav === "tools"); document.body.classList.toggle("on-invoice", h === "tools-invoice");
