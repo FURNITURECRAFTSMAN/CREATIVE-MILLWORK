@@ -71,9 +71,9 @@ for s in services:
     path = s["file"] + ".html"
     page = shell.replace('<main id="app" tabindex="-1"></main>', f'<main id="app" tabindex="-1">{main}</main>')
     page = page.replace("<body", '<body data-page="service"', 1)
-    page = re.sub(r'href="#(home|work|about|process|invoice|quote)"', lambda m: 'href="./"' if m[1] == "home" else f'href="./#{m[1]}"', page)
+    page = re.sub(r'href="#(home|work|about|process|tools|quote)"', lambda m: 'href="./"' if m[1] == "home" else f'href="./#{m[1]}"', page)
     page = re.sub(r'<meta name="claude:search".*?>\n', "", page)
-    page = re.sub(r'<script src="(drawings|invoice)\.js[^"]*"></script>\n', "", page)
+    page = re.sub(r'<script src="(drawings|invoice|tools)\.js[^"]*"></script>\n', "", page)
     page = head(page, s["title"], s["description"], path, hero, [
         {"@type": "Service", "name": s["title"], "serviceType": s["name"], "description": s["description"], "url": base + path, "provider": business, "areaServed": business["areaServed"]},
         {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": base}, {"@type": "ListItem", "position": 2, "name": s["name"], "item": base + path}]}])

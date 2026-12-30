@@ -1,4 +1,4 @@
-/* Invoice maker (#invoice). The website keeps nothing: an invoice is saved as a PDF on the person's own computer.
+/* Invoice maker (#tools-invoice), also used for estimates. The website keeps nothing: an invoice is saved as a PDF on the person's own computer.
    The PDF also carries the invoice's details inside it, so Open can load the same file back for editing. */
 (function () {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -19,12 +19,17 @@
   const applyTerms = (v) => { if (v.terms === "" || !day(v.date)) return; const d = day(v.date); d.setDate(d.getDate() + +v.terms); v.due = iso(d); };
 
   const row = () => ({ what: "", qty: "1", price: "" });
-  const FIELDS = ["no", "date", "terms", "due", "name", "address", "phone", "email", "client", "clientInfo", "job", "tax", "paid", "notes"];
+  const FIELDS = ["kind", "no", "date", "terms", "due", "name", "address", "phone", "email", "client", "clientInfo", "job", "tax", "paid", "notes"];
   const nextNo = (no) => String(no).replace(/\d+(?=\D*$)/, (d) => String(+d + 1).padStart(d.length, "0"));
   function fresh(last) {   // a new invoice keeps the business details, tax rate and notes of the one before it, and counts up
-    const v = { no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? (site.address?.street ? `${site.address.street}\n${site.address.city}, ${site.address.state} ${site.address.zip}` : ""), phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: last?.tax ?? "", paid: "", notes: last?.notes ?? "" };
+    const v = { kind: last?.kind || "Invoice", no: last?.no ? nextNo(last.no) : "", date: iso(new Date()), terms: "30", due: "", name: last?.name ?? site.name ?? "", address: last?.address ?? (site.address?.street ? `${site.address.street}\n${site.address.city}, ${site.address.state} ${site.address.zip}` : ""), phone: last?.phone ?? site.phone ?? "", email: last?.email ?? site.email ?? "", client: "", clientInfo: "", job: "", items: [row()], tax: last?.tax ?? "", paid: "", notes: last?.notes ?? "" };
     applyTerms(v); return v;
   }
+  /* the same page makes an estimate or an invoice, with its own words */
+  const EST_NOTE = "This is an estimate. The final price is set after we measure and you approve the drawings.";
+  const isEst = (v) => v.kind === "Estimate";
+  const word = () => (isEst(cur) ? "estimate" : "invoice");
+  const terms = () => (isEst(cur) ? [["15", "15 days"], ["30", "30 days"], ["60", "60 days"], ["", "Pick a date"]] : TERMS);
   const say = (m, err) => { const n = root?.querySelector("#inv-note"); if (n) { n.textContent = m; n.classList.toggle("err", !!err); } };
 
   /* ---------- the editor, laid out like the printed page ---------- */
@@ -33,11 +38,11 @@
   const itemRow = (r, n) => `<div class="inv-row" data-n="${n}"><label><span>Description</span><textarea data-i="what" rows="1" placeholder="e.g. Shaker kitchen cabinets, painted">${esc(r.what)}</textarea></label><label><span>Qty</span><input data-i="qty" inputmode="decimal" value="${esc(r.qty)}"></label><label><span>Price each</span><input data-i="price" inputmode="decimal" placeholder="0.00" value="${esc(r.price)}"></label><div class="inv-amt"><span>Amount</span><b>${money(line(r))}</b></div><button type="button" data-act="drop" aria-label="Remove line ${n + 1}">×</button></div>`;
   const sums = () => { const t = totals(cur); return `<div><span>Subtotal</span><b>${money(t.sub)}</b></div><div><span>Sales tax</span><b>${money(t.tax)}</b></div><div><span>Total</span><b>${money(t.total)}</b></div><div><span>Paid so far</span><b>${money(t.paid)}</b></div><div class="due"><span>Balance due</span><b>${money(t.due)}</b></div>`; };
   function draw() {
-    root.innerHTML = `<div class="page wrap inv"><h1>Invoice maker</h1><p class="desc">Fill in the invoice, then save it to your computer or print it. This website doesn't keep a copy, so save before you leave.</p>
-      <div class="inv-bar"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn line" data-act="print">Print</button><button type="button" class="btn line" data-act="open">Open existing</button><button type="button" class="btn line" data-act="new">New invoice</button><span id="inv-note" role="status"></span></div>
+    root.innerHTML = `<div><h1>Invoice maker</h1><p class="desc">Fill in the ${word()}, then save it to your computer or print it. This website doesn't keep a copy, so save before you leave.</p>
+      <div class="inv-bar"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn line" data-act="print">Print</button><button type="button" class="btn line" data-act="open">Open existing</button><button type="button" class="btn line" data-act="new">Start new</button><span id="inv-note" role="status"></span></div>
       <div class="inv-sheet">
         <div class="inv-cols"><fieldset><legend>From</legend>${inp("name", "Business name")}${area("address", "Address", "Street\nTown, state, ZIP")}${inp("phone", "Phone", 'type="tel"')}${inp("email", "Email", 'type="email"')}</fieldset>
-        <fieldset><legend>Invoice</legend>${inp("no", "Invoice number", 'placeholder="e.g. 1001"')}${inp("date", "Invoice date", 'type="date"')}<label>Payment terms<select id="inv-terms" data-k="terms">${TERMS.map(([v, t]) => `<option value="${v}" ${v === cur.terms ? "selected" : ""}>${t}</option>`).join("")}</select></label>${inp("due", "Due date", 'type="date"')}</fieldset></div>
+        <fieldset><legend>Details</legend><label>Type<select id="inv-kind" data-k="kind">${["Invoice", "Estimate"].map((k) => `<option ${k === cur.kind ? "selected" : ""}>${k}</option>`).join("")}</select></label>${inp("no", `${cur.kind} number`, 'placeholder="e.g. 1001"')}${inp("date", `${cur.kind} date`, 'type="date"')}<label>${isEst(cur) ? "Good for" : "Payment terms"}<select id="inv-terms" data-k="terms">${terms().map(([v, t]) => `<option value="${v}" ${v === cur.terms ? "selected" : ""}>${t}</option>`).join("")}</select></label>${inp("due", isEst(cur) ? "Good until" : "Due date", 'type="date"')}</fieldset></div>
         <div class="inv-cols"><fieldset><legend>Bill to</legend>${inp("client", "Client name")}${area("clientInfo", "Client address and contact", "Street\nTown, state, ZIP\nPhone or email")}</fieldset><fieldset><legend>Project</legend>${area("job", "Job name or address", "e.g. Kitchen remodel, 12 Main Street")}</fieldset></div>
         <fieldset><legend>Work and materials</legend><div id="inv-items">${cur.items.map(itemRow).join("")}</div><button type="button" class="btn line" data-act="add">Add a line</button></fieldset>
         <div class="inv-cols"><fieldset><legend>Notes</legend>${area("notes", "Payment instructions or notes", "e.g. Make checks payable to Creative Millwork")}</fieldset>
@@ -50,15 +55,16 @@
   function paper() {
     const v = cur, t = totals(v), br = (s) => esc(s).replace(/\n/g, "<br>"), items = v.items.filter((r) => r.what.trim() || r.price);
     let p = document.getElementById("print"); if (!p) { p = document.createElement("div"); p.id = "print"; document.body.append(p); }
-    p.innerHTML = `<table class="sheet"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><header><div><svg class="logo" viewBox="10 16 210 208"><path fill="#234a9e" d="M114 16A104 104 0 0 0 114 224V215A95 95 0 0 1 114 25ZM114 35.5A84.5 84.5 0 0 0 114 204.5V195.5A75.5 75.5 0 0 1 114 44.5ZM114 55A65 65 0 0 0 114 185V176A56 56 0 0 1 114 64ZM114 74.5A45.5 45.5 0 0 0 114 165.5V156.5A36.5 36.5 0 0 1 114 83.5ZM114 94A26 26 0 0 0 114 146V137A17 17 0 0 1 114 103Z"/><path fill="#d79a4c" fill-rule="evenodd" d="M126 16H220V224H126ZM144.25 35.25V204.75H201.75V35.25ZM149.75 40.75H196.25V199.25H149.75ZM133 104V136H139V104Z"/></svg><h1>${esc(v.name)}</h1><p>${[br(v.address), esc(v.phone), v.email && `<span class="email">${esc(v.email)}</span>`].filter(Boolean).join("<br>")}</p></div><div><h2>Invoice</h2><p>Number: <b>${esc(v.no)}</b><br>Date: ${nice(v.date)}${v.due ? `<br>Due: <b>${nice(v.due)}</b>` : ""}</p></div></header>
-      <section><div><h3>Bill to</h3><p><b>${esc(v.client)}</b><br>${br(v.clientInfo)}</p></div>${v.job ? `<div><h3>Project</h3><p>${br(v.job)}</p></div>` : ""}</section>
+    p.innerHTML = `<table class="sheet"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><header><div><svg class="logo" viewBox="10 16 210 208"><path fill="#234a9e" d="M114 16A104 104 0 0 0 114 224V215A95 95 0 0 1 114 25ZM114 35.5A84.5 84.5 0 0 0 114 204.5V195.5A75.5 75.5 0 0 1 114 44.5ZM114 55A65 65 0 0 0 114 185V176A56 56 0 0 1 114 64ZM114 74.5A45.5 45.5 0 0 0 114 165.5V156.5A36.5 36.5 0 0 1 114 83.5ZM114 94A26 26 0 0 0 114 146V137A17 17 0 0 1 114 103Z"/><path fill="#d79a4c" fill-rule="evenodd" d="M126 16H220V224H126ZM144.25 35.25V204.75H201.75V35.25ZM149.75 40.75H196.25V199.25H149.75ZM133 104V136H139V104Z"/></svg><h1>${esc(v.name)}</h1><p>${[br(v.address), esc(v.phone), v.email && `<span class="email">${esc(v.email)}</span>`].filter(Boolean).join("<br>")}</p></div><div><h2>${esc(v.kind)}</h2><p>Number: <b>${esc(v.no)}</b><br>Date: ${nice(v.date)}${v.due ? `<br>${isEst(v) ? "Good until" : "Due"}: <b>${nice(v.due)}</b>` : ""}</p></div></header>
+      <section><div><h3>${isEst(v) ? "Prepared for" : "Bill to"}</h3><p><b>${esc(v.client)}</b><br>${br(v.clientInfo)}</p></div>${v.job ? `<div><h3>Project</h3><p>${br(v.job)}</p></div>` : ""}</section>
       <table class="lines"><thead><tr><th>Description</th><th>Qty</th><th>Price each</th><th>Amount</th></tr></thead><tbody>${items.map((r) => `<tr><td>${br(r.what)}</td><td>${esc(r.qty)}</td><td>${money(cents(r.price))}</td><td>${money(line(r))}</td></tr>`).join("")}</tbody></table>
-      <div class="end"><div>${v.notes ? `<h3>Notes</h3><p>${br(v.notes)}</p>` : ""}</div><dl><dt>Subtotal</dt><dd>${money(t.sub)}</dd>${t.tax ? `<dt>Sales tax (${num(v.tax)}%)</dt><dd>${money(t.tax)}</dd>` : ""}<dt>Total</dt><dd>${money(t.total)}</dd>${t.paid ? `<dt>Paid</dt><dd>${money(-t.paid)}</dd>` : ""}<dt class="due">Balance due</dt><dd class="due">${money(t.due)}</dd></dl></div></td></tr></tbody></table>`;
+      <div class="end"><div>${v.notes ? `<h3>Notes</h3><p>${br(v.notes)}</p>` : ""}</div><dl><dt>Subtotal</dt><dd>${money(t.sub)}</dd>${t.tax ? `<dt>Sales tax (${num(v.tax)}%)</dt><dd>${money(t.tax)}</dd>` : ""}${isEst(v) && !t.paid ? "" : `<dt>Total</dt><dd>${money(t.total)}</dd>`}${t.paid ? `<dt>Paid</dt><dd>${money(-t.paid)}</dd>` : ""}<dt class="due">${dueWord(v, t)}</dt><dd class="due">${money(t.due)}</dd></dl></div></td></tr></tbody></table>`;
   }
-  const fileName = () => `Invoice ${cur.no} - ${cur.client}`.replace(/[\\/:*?"<>|\s]+/g, " ").trim();
+  const dueWord = (v, t) => (isEst(v) && !t.paid ? "Estimated total" : "Balance due");
+  const fileName = () => `${cur.kind} ${cur.no} - ${cur.client}`.replace(/[\\/:*?"<>|\s]+/g, " ").trim();
   const preview = () => window.claude || /claude/.test(location.hostname);
   function ready() {
-    if (!cur.no.trim()) { root.querySelector("#inv-no").focus(); say("Add an invoice number first.", true); return false; }
+    if (!cur.no.trim()) { root.querySelector("#inv-no").focus(); say("Add the number first.", true); return false; }
     if (!cur.client.trim()) { root.querySelector("#inv-client").focus(); say("Add the client's name first.", true); return false; }
     if (!cur.items.some((r) => line(r))) { root.querySelector('[data-i="price"]').focus(); say("Add at least one line with a price.", true); return false; }
     return true;
@@ -83,6 +89,7 @@
     try {
       const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)))), v = fresh();
       for (const k of FIELDS) v[k] = String(d[k] ?? "");
+      if (v.kind !== "Estimate") v.kind = "Invoice";   // files saved before estimates existed
       v.items = (Array.isArray(d.items) ? d.items : []).slice(0, 500).map((r) => ({ what: String(r?.what ?? ""), qty: String(r?.qty ?? ""), price: String(r?.price ?? "") })); if (!v.items.length) v.items = [row()];
       return v;
     } catch { return null; }
@@ -90,19 +97,22 @@
   async function pdf(v) {
     const [reg, bold] = await loadTools(), d = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), t = totals(v), L = 46, R = 566, BOT = 742, BLUE = [35, 74, 158];
     d.addFileToVFS("r.ttf", reg); d.addFont("r.ttf", "Archivo", "normal"); d.addFileToVFS("b.ttf", bold); d.addFont("b.ttf", "Archivo", "bold");
-    d.setProperties({ title: `Invoice ${v.no}`, author: v.name, keywords: pack(v) });
+    d.setProperties({ title: `${v.kind} ${v.no}`, author: v.name, keywords: pack(v) });
     const set = (size, b, c = [20, 24, 34]) => { d.setFont("Archivo", b ? "bold" : "normal"); d.setFontSize(size); d.setTextColor(...c); };
     const up = (s) => (site.allCaps ? String(s).toLocaleUpperCase("en-US") : String(s)), put = d.text.bind(d); d.text = (s, x, y, o) => put(up(s), x, y, o);
     const wrap = (s, w) => String(s).split("\n").flatMap((x) => d.splitTextToSize(up(x.trimEnd()) || " ", w));
     const block = (s, x, y, w, lh, o) => { for (const l of wrap(s, w)) { d.text(l, x, y, o); y += lh; } return y; };
     const right = { align: "right" };
-    const shape = (pts, c) => { const k = 52 / 240, p = pts.map(([x, y]) => [L + x * k, 40 + y * k]); d.setFillColor(...c); d.lines(p.slice(1).map((q, i) => [q[0] - p[i][0], q[1] - p[i][1]]), p[0][0], p[0][1], [1, 1], "F", true); };
-    for (const s of [[[7, 0], [240, 0], [240, 36], [43, 36]], [[0, 7], [36, 43], [36, 197], [0, 233]], [[7, 240], [43, 204], [240, 204], [240, 240]]]) shape(s, BLUE);
-    shape([[64, 180], [64, 60], [98, 60], [152, 119], [206, 60], [240, 60], [240, 180], [206, 180], [206, 108], [152, 167], [98, 108], [98, 180]], [215, 154, 76]);
+    const k = 52 / 210, X = (x) => L + (x - 10) * k, Y = (y) => 40 + (y - 16) * k, GOLD = [215, 154, 76];   // the logo: log rings and a cabinet door
+    const poly = (p, c) => { d.setFillColor(...c); d.lines(p.slice(1).map((q, i) => [(q[0] - p[i][0]) * k, (q[1] - p[i][1]) * k]), X(p[0][0]), Y(p[0][1]), [1, 1], "F", true); };
+    const arc = (r) => Array.from({ length: 49 }, (_, i) => [114 - r * Math.sin(Math.PI * i / 48), 120 - r * Math.cos(Math.PI * i / 48)]);
+    for (const r of [104, 84.5, 65, 45.5, 26]) poly([...arc(r), ...arc(r - 9).reverse()], BLUE);
+    const box = (x, y, x2, y2, c) => { d.setFillColor(...c); d.rect(X(x), Y(y), (x2 - x) * k, (y2 - y) * k, "F"); }, WHITE = [255, 255, 255];
+    box(126, 16, 220, 224, GOLD); box(144.25, 35.25, 201.75, 204.75, WHITE); box(149.75, 40.75, 196.25, 199.25, GOLD); box(133, 104, 139, 136, WHITE);
     set(20, 1); let a = block(v.name || " ", L, 122, 300, 24); set(10); for (const s of [v.address, v.phone]) if (s.trim()) a = block(s.trim(), L, a, 300, 14); if (v.email.trim()) put(v.email.trim(), L, a), a += 14;
-    set(20, 1, BLUE); d.text("Invoice", R, 62, right); set(10); let b = 86; for (const [k, s] of [["Number", v.no], ["Date", nice(v.date)], ["Due", nice(v.due)]]) if (s) { d.text(`${k}: ${s}`, R, b, right); b += 14; }
+    set(20, 1, BLUE); d.text(v.kind, R, 62, right); set(10); let b = 86; for (const [k, s] of [["Number", v.no], ["Date", nice(v.date)], [isEst(v) ? "Good until" : "Due", nice(v.due)]]) if (s) { d.text(`${k}: ${s}`, R, b, right); b += 14; }
     let y = Math.max(a, b) + 4; d.setDrawColor(...BLUE); d.setLineWidth(2); d.line(L, y, R, y); y += 26;
-    set(11, 1, BLUE); d.text("Bill to", L, y); if (v.job.trim()) d.text("Project", 316, y); set(10, 1); a = block(v.client, L, y + 17, 250, 14); set(10); if (v.clientInfo.trim()) a = block(v.clientInfo.trim(), L, a, 250, 14); b = v.job.trim() ? block(v.job.trim(), 316, y + 17, 250, 14) : 0; y = Math.max(a, b) + 14;
+    set(11, 1, BLUE); d.text(isEst(v) ? "Prepared for" : "Bill to", L, y); if (v.job.trim()) d.text("Project", 316, y); set(10, 1); a = block(v.client, L, y + 17, 250, 14); set(10); if (v.clientInfo.trim()) a = block(v.clientInfo.trim(), L, a, 250, 14); b = v.job.trim() ? block(v.job.trim(), 316, y + 17, 250, 14) : 0; y = Math.max(a, b) + 14;
     const head = () => { d.setFillColor(...BLUE); d.rect(L, y, R - L, 22, "F"); set(10, 1, [255, 255, 255]); d.text("Description", L + 8, y + 15); d.text("Qty", 398, y + 15, right); d.text("Price each", 478, y + 15, right); d.text("Amount", R - 8, y + 15, right); y += 22; };
     const page = () => { d.addPage(); y = 46; };
     head(); d.setLineWidth(.6);
@@ -114,11 +124,11 @@
         y += part.length * 14 + 12; d.setDrawColor(204, 211, 226); d.line(L, y, R, y); if (ls.length) { page(); head(); }
       }
     }
-    const sum = [["Subtotal", t.sub], ...(t.tax ? [[`Sales tax (${num(v.tax)}%)`, t.tax]] : []), ["Total", t.total], ...(t.paid ? [["Paid", -t.paid]] : [])];
+    const sum = [["Subtotal", t.sub], ...(t.tax ? [[`Sales tax (${num(v.tax)}%)`, t.tax]] : []), ...(isEst(v) && !t.paid ? [] : [["Total", t.total]]), ...(t.paid ? [["Paid", -t.paid]] : [])];
     if (y + 30 + sum.length * 18 + 30 > BOT) page(); y += 26; const top = y, from = d.getNumberOfPages();
-    set(10); for (const [k, c] of sum) { d.text(k, 350, y); d.text(money(c), R - 8, y, right); y += 18; } set(14, 1); d.text("Balance due", 350, y + 8); d.text(money(t.due), R - 8, y + 8, right);
-    if (v.notes.trim()) { d.setPage(from); set(11, 1, BLUE); d.text("Notes", L, top); set(10); y = top + 17; for (const l of wrap(v.notes.trim(), 270)) { if (y > BOT) { page(); y = 60; set(10); } d.text(l, L, y); y += 14; } }
-    const n = d.getNumberOfPages(); if (n > 1) for (let i = 1; i <= n; i++) { d.setPage(i); set(9, 0, [90, 98, 115]); d.text(`Invoice ${v.no}, page ${i} of ${n}`, R, 768, right); }
+    set(10); for (const [k, c] of sum) { d.text(k, 350, y); d.text(money(c), R - 8, y, right); y += 18; } set(14, 1); d.text(dueWord(v, t), isEst(v) && !t.paid ? 322 : 350, y + 8); d.text(money(t.due), R - 8, y + 8, right);
+    if (v.notes.trim()) { d.setPage(from); set(11, 1, BLUE); d.text("Notes", L, top); set(10); y = top + 17; for (const l of wrap(v.notes.trim(), 255)) { if (y > BOT) { page(); y = 60; set(10); } d.text(l, L, y); y += 14; } }
+    const n = d.getNumberOfPages(); if (n > 1) for (let i = 1; i <= n; i++) { d.setPage(i); set(9, 0, [90, 98, 115]); d.text(`${v.kind} ${v.no}, page ${i} of ${n}`, R, 768, right); }
     return d.output("blob");
   }
 
@@ -147,15 +157,20 @@
       cur = v; dirty = false; draw(); say(`Opened ${f.name}`);
     } catch (e) { if (e.name !== "AbortError") say("That file couldn't be opened. Try again.", true); }
   }
-  const start = () => { cur = fresh(cur); dirty = false; draw(); root.querySelector(cur.no ? "#inv-client" : "#inv-no").focus(); say("New invoice"); };
+  const start = () => { cur = fresh(cur); dirty = false; draw(); root.querySelector(cur.no ? "#inv-client" : "#inv-no").focus(); say(`New ${word()}`); };
   function guard(next) {   // nothing is kept on the website, so ask before clearing work that isn't saved yet
     if (!dirty) return next === "open" ? open() : start();
-    const n = root.querySelector("#inv-note"); n.classList.remove("err"); n.innerHTML = `This invoice isn't saved. <button type="button" class="btn" data-act="save">Save it</button> <button type="button" class="btn line" data-act="${next}-anyway">${next === "open" ? "Open another without saving" : "Start new without saving"}</button>`; n.querySelector("button").focus();
+    const n = root.querySelector("#inv-note"); n.classList.remove("err"); n.innerHTML = `This ${word()} isn't saved. <button type="button" class="btn" data-act="save">Save it</button> <button type="button" class="btn line" data-act="${next}-anyway">${next === "open" ? "Open another without saving" : "Start new without saving"}</button>`; n.querySelector("button").focus();
   }
   addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
 
   function onInput(e) {
     const el = e.target, k = el.dataset.k, i = el.dataset.i; if (!k && !i) return;
+    if (k === "kind") {
+      cur.kind = el.value; if (isEst(cur) && cur.terms === "0") cur.terms = "30"; if (!isEst(cur) && cur.terms === "60") cur.terms = "30"; applyTerms(cur);
+      if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; else if (!isEst(cur) && cur.notes.trim() === EST_NOTE) cur.notes = "";
+      dirty = true; draw(); return root.querySelector("#inv-kind").focus();
+    }
     if (k) { cur[k] = el.value; if (k === "due") { cur.terms = ""; root.querySelector("#inv-terms").value = ""; } if (k === "terms" || k === "date") { applyTerms(cur); root.querySelector("#inv-due").value = cur.due; } }
     else { const r = el.closest(".inv-row"), it = cur.items[+r.dataset.n]; it[i] = el.value; r.querySelector("b").textContent = money(line(it)); }
     if (el.tagName === "TEXTAREA") grow(el);
@@ -174,8 +189,12 @@
   function items() { root.querySelector("#inv-items").innerHTML = cur.items.map(itemRow).join(""); root.querySelectorAll("#inv-items textarea").forEach(grow); root.querySelector("#inv-sums").innerHTML = sums(); }
 
   window.Invoice = {
+    from(d, s, force) {   // numbers sent over by the job estimator
+      if (dirty && !force) return false;
+      site = s; cur = fresh(cur); cur.kind = d.kind; cur.items = d.items; cur.tax = d.tax; if (cur.notes.trim() === EST_NOTE) cur.notes = ""; if (isEst(cur) && !cur.notes.trim()) cur.notes = EST_NOTE; if (cur.terms !== "") applyTerms(cur); return dirty = true;
+    },
     mount(el, s) { site = s; cur ||= fresh(); root = document.createElement("div"); el.replaceChildren(root); root.addEventListener("input", onInput); root.addEventListener("click", onClick); draw(); if (dirty) say("Not saved yet"); },
   };
-  addEventListener("beforeprint", () => { if (location.hash === "#invoice" && cur) { document.body.classList.add("print-invoice"); paper(); } });
+  addEventListener("beforeprint", () => { if (document.body.classList.contains("on-invoice") && root?.isConnected && cur) { document.body.classList.add("print-invoice"); paper(); } });
   addEventListener("afterprint", () => document.body.classList.remove("print-invoice"));
 })();

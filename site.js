@@ -208,12 +208,13 @@
       const [a, b] = h.slice(5).split("--"), c = cats.find((x) => slug(x.name) === a), i = c && b && c.items.find((x) => slug(x.name) === b); nav = "work";
       html = i ? item(c, i) : c && !b ? category(c) : simple("That page has moved", "Try browsing all of our work instead."); title = i ? i.name : c ? c.name : "Not found";
     } else if (h === "quote" || h.startsWith("quote-")) { if (h === "quote") like = ""; html = quote(h.slice(6)); title = "Get a quote"; }
-    else if (h === "invoice") { html = "<div></div>"; title = "Invoice maker"; nav = "invoice"; }
+    else if (h === "invoice") { location.replace("#tools-invoice"); return; }   // the old address
+    else if (h === "tools" || h === "tools-invoice") { html = "<div></div>"; title = "Tools"; nav = "tools"; }
     else if (h === "thanks") { html = simple("Thanks, your request is on its way", "We'll read it, look at your photos and get back to you."); title = "Request sent"; }
     else { anchor = h === "about" || h === "process" ? h : ""; nav = anchor; if (!(route.view === "home" && $(".hero"))) html = home(); }
     const view = html && title ? h : "home"; route = { h, view };
-    if (html) { app.innerHTML = html; if (h === "invoice") Invoice.mount(app, C.site); wireStage(); wireForm(); wireInstagram(); }
-    document.body.classList.toggle("on-invoice", h === "invoice");
+    if (html) { app.innerHTML = html; if (nav === "tools") Tools.mount(app, C.site, h.slice(5)); wireStage(); wireForm(); wireInstagram(); }
+    document.body.classList.toggle("on-tools", nav === "tools"); document.body.classList.toggle("on-invoice", h === "tools-invoice");
     document.title = `${title || C.site.homeTitle} | ${C.site.name}`;
     document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + nav && !!nav));
     if (anchor) $("#" + anchor).scrollIntoView(); else if (old !== undefined) scrollTo(0, 0);
@@ -254,7 +255,7 @@
     cats = g.categories.filter((c) => !isHome(c));
     for (const c of g.categories.filter(isHome)) for (const i of c.items) if (i.name === c.name) i.photos.forEach((p) => homeItems.push({ title: tidy(p.file).replace(/[-_]+/g, " "), photos: [p] })); else if (i.photos.length) homeItems.push({ title: tidy(i.name), photos: i.photos });
     const s = C.site, ig = String(s.instagram || "").replace(/^@/, "");
-    $("#invoice-tab").hidden = s.invoiceTab === false;
+    $("#tools-tab").hidden = s.toolsTab === false;
     document.body.classList.toggle("caps", !!s.allCaps); $("#year").textContent = new Date().getFullYear();
     document.querySelectorAll("[data-bind]").forEach((el) => { el.textContent = s[el.dataset.bind] || ""; });
     $("#contact").innerHTML = (s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : "") + (s.email ? `<a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : "") + (ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram @${esc(ig)}</a>` : "") + (s.address?.street ? `<a class="addr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.address.street}, ${s.address.city}, ${s.address.state} ${s.address.zip}`)}" target="_blank" rel="noopener">${esc(s.address.street)}<br>${esc(s.address.city)}, ${esc(s.address.state)} ${esc(s.address.zip)}</a>` : "") + (s.area ? `<p>${esc(s.area)}</p>` : "");

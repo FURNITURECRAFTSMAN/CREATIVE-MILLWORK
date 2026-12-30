@@ -14,7 +14,7 @@
 - `hero.image` and `about.image` replace the drawings with a photo, for example `"image": "shop.jpg"`.
 - `allCaps`: set to `true` to show the whole site in capitals.
 
-**Invoice maker:** the website keeps no invoices. Save makes a PDF on your computer, and Open existing loads that same PDF back so you can change it. To take the tab out of the menu, set `invoiceTab` to `false` in `content.json`. The page still opens at the site address with `#invoice` on the end.
+**Tools tab:** the job estimator and the invoice maker, behind a PIN. The PIN keeps visitors out, but this code is public, so never put private prices or client details in these files. Shop rates typed into the estimator stay on that device, and Save rates to a file moves them to another one. Estimates and invoices are saved as PDFs on your computer, and Open existing loads them back. To take the tab out of the menu, set `toolsTab` to `false` in `content.json`. The page still opens at the site address with `#tools` on the end.
 
 **First-time setup:** in the repository, go to Settings > Pages and set Source to GitHub Actions.
 
