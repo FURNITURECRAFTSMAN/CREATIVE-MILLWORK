@@ -77,8 +77,15 @@
     }
     return p;
   }
-  function settle(p) {   // after the walls change, everything finds its nearest place again. Returns what no longer fits
-    const old = p.items, lost = []; p.items = []; for (const it of old) if (!place(p, it, has(p, it.wall) ? it.wall : "back", it.s)) lost.push(KINDS[it.k][0]); return lost;
+  function settle(p) {   // after the room changes: whatever still fits stays exactly where it is. Only the rest is moved to the closest open place, or taken out when there is none
+    const old = p.items, moved = [], lost = [], stay = new Set(); p.items = [];
+    for (const it of old) if (has(p, it.wall) && spot(p, it, it.wall, it.s) === it.s) { p.items.push(it); stay.add(it); }
+    for (const it of old) if (!stay.has(it)) (place(p, it, has(p, it.wall) ? it.wall : "back", it.s) ? moved : lost).push(KINDS[it.k][0].toLowerCase());
+    p.items = old.filter((it) => p.items.includes(it)); return [moved.length && `Moved to fit: ${moved.join(", ")}.`, lost.length && `Taken out because the room is too small: ${lost.join(", ")}.`].filter(Boolean).join(" ");
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), untouched = (p) => same(p.items, starter(p.type, p.start || undefined).items);
+  function reshape(p, shape) {   // another room shape. Sizes that were typed and pieces that were placed carry over
+    const n = starter(p.type, shape), base = TYPES[p.type].len[p.shape], fresh = untouched(p); for (const w of lens(n)) if (p.len[w] && p.len[w] !== base[w]) n.len[w] = p.len[w]; if (!fresh) n.items = p.items; return n;
   }
 
   /* ---------- the cabinets, as products for the estimator. i is the piece each one belongs to ---------- */
@@ -205,7 +212,7 @@
 
   /* ---------- the page ---------- */
   const saved = {};   // one plan for each kind of room
-  let plan = null, sel = -1, root = null, msg = "", held = null, three = null, drag = null;
+  let plan = null, sel = -1, root = null, msg = "", roomMsg = "", sure = "", held = null, three = null, drag = null;
   const load = (type) => (saved[type] ||= (() => { try { const [c, u] = JSON.parse(sessionStorage.getItem("cm-plan-" + type)), p = decode(c); return { plan: p, using: !!p && u }; } catch { return { plan: null, using: false }; } })());
   const keep = (type = plan.type) => { try { sessionStorage.setItem("cm-plan-" + type, JSON.stringify([encode(saved[type].plan), saved[type].using])); } catch {} };
   const icon = (k) => `<svg viewBox="0 0 60 44" aria-hidden="true"><g fill="currentColor">${SHAPES[k][1].map((w) => ({ back: '<rect x="6" y="5" width="48" height="9"/>', left: '<rect x="6" y="5" width="9" height="34"/>', right: '<rect x="45" y="5" width="9" height="34"/>', front: '<rect x="6" y="30" width="48" height="9"/>' })[w]).join("")}</g></svg>`;
@@ -223,15 +230,15 @@
     const v = planView(plan, sel, true), s = root.querySelector("#pl-plan") || document.createElementNS("http://www.w3.org/2000/svg", "svg"), f = document.activeElement?.closest?.(".pl-item[data-n]")?.dataset.n;
     s.setAttribute("viewBox", v.vb.map((n) => +n.toFixed(1)).join(" ")); s.innerHTML = v.svg;
     if (held) { held.setAttribute("opacity", 0); held.setAttribute("pointer-events", "none"); held.removeAttribute("data-n"); held.removeAttribute("tabindex"); held.setAttribute("aria-hidden", "true"); s.append(held); }   // the piece a finger is on has to stay in the page, or the phone stops reporting the finger
-    for (const x of root.querySelectorAll(".pl-tray")) x.innerHTML = tray(); three?.update(plan, sel); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
+    for (const x of root.querySelectorAll(".pl-tray")) x.innerHTML = tray(); three?.update(plan, sel); const rm = root.querySelector(".pl-roommsg"); if (rm) rm.textContent = roomMsg; if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
   }
   function page() {
     const Y = Y0(plan), ready = plan.type === "built-in", shapes = ready ? Object.entries(READY).map(([k, [n, pic]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.start}"><img src="${Catalog.photo(pic, { style: "shaker", mat: "whiteoak" })}" alt="" width="600" height="475"><span>${n}</span></button>`) : Object.entries(SHAPES).map(([k, [n]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.shape}">${icon(k)}<span>${n}</span></button>`);
     root.innerHTML = `<div class="page wrap plan"><div class="crumbs"><a href="#quote">Get a quote</a> / <a href="#quote-${plan.type}">${Y.name}</a> / <span>Plan your ${Y.word}</span></div><h1>Plan your ${Y.word}</h1><p class="desc">Sizes are in inches, like 96 or 96 1/2. Close is fine. We measure everything before we build.</p>
-      <div class="pl"><div class="pl-b"><div class="v3" id="pl-3d"></div><div id="pl-flat"></div><p class="pl-how">Tap a piece, then drag it to move it. Drag anywhere else to turn the room.</p><div class="pl-tray"></div></div>
-        <div class="pl-a"><h2>${ready ? "Start with" : "Shape"}</h2><div class="pl-shapes${ready ? " pics" : ""}">${shapes.join("")}</div>
-          <h2>Size in inches</h2><div class="pl-lens">${sizes()}${Y.islands ? `<label class="pl-len">Island<select data-o="island">${opts(Y.islands.map((n) => [n, n ? inch(n) + " long" : "None"]), plan.island)}</select></label>` : ""}</div></div>
-        <div class="pl-c"><h2>Look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${Y.woods.map(([k, n]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${n}</span></label>`).join("")}</div><label>Door and drawer style<select data-o="style">${opts(STYLES, plan.style)}</select></label>${plan.type === "bathroom" ? `<label>Vanity<select data-o="float">${opts([[0, "On the floor"], [1, "Floating"]], plan.float ? 1 : 0)}</select></label>` : ""}</div></div></div></div>
+      <div class="pl"><div class="pl-a"><h2>1. ${ready ? "Start with" : "Your room"}</h2><div class="pl-room"><div class="pl-shapes${ready ? " pics" : ""}">${shapes.join("")}</div>
+          <div><div class="pl-lens">${sizes()}${Y.islands ? `<label class="pl-len">Island<select data-o="island">${opts(Y.islands.map((n) => [n, n ? inch(n) + " long" : "None"]), plan.island)}</select></label>` : ""}</div><p class="pl-tip">You can change the size later. Your pieces stay where they are as long as they fit.</p><p class="pl-msg pl-roommsg" role="status"></p></div></div></div>
+        <div class="pl-b"><h2>2. Build it</h2><div class="v3" id="pl-3d"></div><div id="pl-flat"></div><p class="pl-how">Tap a piece, then drag it to move it. Drag anywhere else to turn the room.</p><div class="pl-tray"></div></div>
+        <div class="pl-c"><h2>3. Pick the look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${Y.woods.map(([k, n]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${n}</span></label>`).join("")}</div><label>Door and drawer style<select data-o="style">${opts(STYLES, plan.style)}</select></label>${plan.type === "bathroom" ? `<label>Vanity<select data-o="float">${opts([[0, "On the floor"], [1, "Floating"]], plan.float ? 1 : 0)}</select></label>` : ""}</div></div></div></div>
       <div class="pl-done"><button type="button" class="btn" data-p="use">Use this plan in my quote request</button><button type="button" class="pl-text" data-p="reset">Start over</button></div></div>`;
     const old = three?.kitchen, box = root.querySelector("#pl-3d"); three = null; draw(); old?.dispose(); view3d(box, plan, {   // what a tap or a drag in the 3D view does
       pick(n) { sel = n; msg = ""; draw(); }, size: (n) => plan.items[n],
@@ -265,7 +272,12 @@
     });
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; const a = b.dataset.p, o = plan.items[sel], boxes = [...root.querySelectorAll(".pl-tray")], which = Math.max(0, boxes.indexOf(b.closest(".pl-tray"))), again = (k) => boxes[which].querySelector(`[data-p="${k}"]`)?.focus({ preventScroll: true });
-      if (b.dataset.shape) { const n = starter(plan.type, b.dataset.shape); for (const k of ["ceil", "tall", "island", "mat", "style", "float"]) n[k] = plan[k]; saved[plan.type].plan = plan = n; roomForIsland(); sel = -1; msg = ""; const y = scrollY; page(); scrollTo(0, y); root.querySelector(`[data-shape="${b.dataset.shape}"]`).focus({ preventScroll: true }); }
+      if (b.dataset.shape) {
+        const k = b.dataset.shape, ready = plan.type === "built-in"; if (k === (ready ? plan.start : plan.shape) && !(ready && !untouched(plan))) return;
+        if (ready && !untouched(plan) && sure !== k) { sure = k; roomMsg = `${READY[k][0]} replaces what you built. Tap it again to go ahead.`; return draw(); }
+        const n = ready ? starter(plan.type, k) : reshape(plan, k); for (const x of ["ceil", "tall", "island", "mat", "style", "float"]) n[x] = plan[x]; saved[plan.type].plan = plan = n; roomForIsland(); sel = -1; msg = ""; sure = ""; roomMsg = settle(plan); const y = scrollY; page(); scrollTo(0, y); root.querySelector(`[data-shape="${k}"]`).focus({ preventScroll: true }); return;
+      }
+      if (sure || roomMsg) { sure = ""; roomMsg = ""; }
       if (b.dataset.add) {   // goes into the first open stretch that fits, against its neighbor. Windows and doors go in the middle
         const k = b.dataset.add, full = KINDS[k][1], mid = k === "window" || k === "door"; let ok = false;
         for (const wide of [full, full * .75, full * .5].map(Math.round)) { if (ok) break; const it = { k, w: wide }, open = walls(plan).flatMap((w) => free(plan, it, w).filter(([, n]) => n >= wide - .01).map(([s, n]) => [w, s, n])).sort((x, y) => (mid ? y[2] - x[2] : 0))[0]; if (open) { const [w, s, n] = open; ok = place(plan, it, w, mid ? s + (n - wide) / 2 : s); } }
@@ -276,17 +288,17 @@
       if (a === "back" || a === "on") { nudge((a === "on" ? 1 : -1) * (flip(o) ? -1 : 1)); again(a); }
       if (a === "wall") { const all = walls(plan), i0 = all.indexOf(o.wall); let ok = false; for (let i = 1; i < all.length && !ok; i++) { const w = all[(i0 + i) % all.length], s = spot(plan, o, w, plan.len[w] / 2 - o.w / 2); if (s !== null) { o.wall = w; o.s = s; ok = true; } } msg = ok ? "" : "It doesn't fit on another wall."; draw(); again("wall"); }
       if (a === "drop") { plan.items.splice(sel, 1); sel = -1; msg = ""; draw(); }
-      if (a === "reset") { saved[plan.type] = { plan: starter(plan.type), using: false }; plan = saved[plan.type].plan; sel = -1; msg = ""; page(); scrollTo(0, 0); }
+      if (a === "reset") { saved[plan.type] = { plan: starter(plan.type), using: false }; plan = saved[plan.type].plan; sel = -1; msg = roomMsg = sure = ""; page(); scrollTo(0, 0); }
       if (a === "use") { saved[plan.type].using = true; keep(); location.hash = "quote-" + plan.type; }
     });
     root.addEventListener("input", (e) => {
       const el = e.target, k = el.dataset.o;
-      if (el.dataset.len) { const [ok, , m] = check(el); el.setAttribute("aria-invalid", !ok); for (const x of root.querySelectorAll(".pl-msg")) x.textContent = ok ? "" : m; }
-      if (k) { plan[k] = k === "island" ? +el.value : k === "float" ? el.value === "1" : el.value; if (k === "island") { roomForIsland(); const x = root.querySelector('[data-len="across"]'); if (x) x.value = Tools.typed(plan.len.across); } if (k === "mat" || k === "style") root.querySelector("#pl-pic").innerHTML = look(); msg = ""; draw(); }
+      if (el.dataset.len) { const [ok, , m] = check(el); el.setAttribute("aria-invalid", !ok); root.querySelector(".pl-roommsg").textContent = ok ? "" : m; }
+      if (k) { plan[k] = k === "island" ? +el.value : k === "float" ? el.value === "1" : el.value; roomMsg = ""; if (k === "island") { roomForIsland(); const x = root.querySelector('[data-len="across"]'); if (x) x.value = Tools.typed(plan.len.across); } if (k === "mat" || k === "style") root.querySelector("#pl-pic").innerHTML = look(); msg = ""; draw(); }
     });
     root.addEventListener("change", (e) => {   // on change, so typing 120 doesn't pass through 12
       const el = e.target, k = el.dataset.len; if (el.matches("[data-pick]")) { sel = +el.value; msg = ""; draw(); return root.querySelector("[data-pick]")?.focus({ preventScroll: true }); }
-      if (k) { const [ok, n] = check(el); if (!ok) return; if (k === "ceil" || k === "tall") plan[k] = n; else plan.len[k] = n; const lost = settle(plan); sel = -1; msg = lost.length ? `Taken out because it no longer fits: ${lost.join(", ").toLowerCase()}.` : ""; draw(); }
+      if (k) { const [ok, n] = check(el); if (!ok) return; if (k === "ceil" || k === "tall") plan[k] = n; else plan.len[k] = n; const held0 = plan.items[sel]; roomMsg = settle(plan); sel = plan.items.indexOf(held0); msg = ""; draw(); }
       if (!el.dataset.f) return; const o = plan.items[sel]; if (!o) return; const n = eighth(Tools.inches(el.value)), left = fromLeft(plan, o);
       if (el.dataset.f === "w") { if (!(n >= 6 && n <= 240)) msg = "Type a width from 6 to 240 inches."; else { const old = o.w; o.w = n; const s = spot(plan, o, o.wall, flip(o) ? plan.len[o.wall] - left - n : left); if (s === null) { o.w = old; msg = "There isn't room for that width on this wall."; } else { o.s = s; msg = ""; } } }
       else if (!(n >= 0)) msg = "Type the distance in inches."; else { const want = flip(o) ? plan.len[o.wall] - n - o.w : n, s = spot(plan, o, o.wall, want); if (s !== null) o.s = s; msg = s === null || Math.abs(s - want) > .06 ? "That spot is taken, so it went to the closest open one." : ""; }
@@ -295,12 +307,12 @@
   }
   window.Planner = {
     types: Object.keys(TYPES), title: (type) => `Plan your ${TYPES[type].word}`,
-    mount(el, type) { const s = load(type); s.plan ||= starter(type); plan = s.plan; sel = -1; msg = ""; three = null; root = document.createElement("div"); el.replaceChildren(root); wire(); page(); },
+    mount(el, type) { const s = load(type); s.plan ||= starter(type); plan = s.plan; sel = -1; msg = roomMsg = sure = ""; three = null; root = document.createElement("div"); el.replaceChildren(root); wire(); page(); },
     offer(type) {   // the box at the top of the quote form
       const s = load(type), Y = TYPES[type]; return s.using ? `<div class="full pl-box has"><div>${planSvg(s.plan)}</div><div><b>Your ${Y.word} plan is attached</b><p>${esc(words(s.plan).slice(0, 1 + lens(s.plan).length).join(". "))}.</p><a href="#quote-plan-${type}">Change the plan</a><button type="button" class="pl-text" data-unplan>Remove it</button></div></div>`
         : `<div class="full pl-box"><div>${type === "built-in" ? `<img src="${Catalog.photo("bookcase", { mat: "whiteoak" })}" alt="" width="600" height="475">` : icon(Y.first)}</div><div><b>Want to plan your ${Y.word} first?</b><p>${Y.offer} It's optional.</p><a class="btn line" href="#quote-plan-${type}">Plan my ${Y.word}</a></div></div>`;
     },
     attached: (type) => { const s = Object.hasOwn(TYPES, type) && load(type); return s && s.using ? s.plan : null; }, remove(type) { load(type).using = false; keep(type); }, sent() { for (const k in TYPES) { delete saved[k]; try { sessionStorage.removeItem("cm-plan-" + k); } catch {} } },
-    words, encode, decode, cabinets, planSvg, frontsHtml, picture, view3d, islandAt, starter, fill, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
+    words, encode, decode, cabinets, planSvg, frontsHtml, picture, view3d, islandAt, starter, fill, settle, reshape, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
   };
 })();
