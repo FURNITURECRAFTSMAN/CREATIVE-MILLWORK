@@ -93,7 +93,7 @@
   const planBox = () => {
     if (!sentPlan) return ""; const p = sentPlan.plan; if (!p) return `<div class="plan-in"><p>This plan link is incomplete. Copy the whole link from the email and try again.</p></div>`;
     const n = Planner.cabinets(p).length, done = est.plans.includes(sentPlan.code);
-    return `<div class="plan-in"><div>${Planner.planSvg(p)}</div><div><h2>Customer's kitchen plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} cabinets to the job</button>`}</div></div>`;
+    return `<div class="plan-in"><div>${Planner.planSvg(p)}<div class="v3" id="plan-3d"></div></div><div><h2>Customer's kitchen plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} cabinets to the job</button>`}</div></div>`;
   };
   function draw() {
     root.innerHTML = `<h1>Job estimator</h1><p class="desc">Tap a picture, type the size and add it to the job.</p>
@@ -101,7 +101,7 @@
       <aside class="est-sum" id="est-sum">${panel()}</aside></div>
       <button type="button" class="est-float" data-do="jump" ${est.items.length ? "" : "hidden"}><span id="est-count"></span><b id="est-float"></b></button>
       <dialog class="sizer" aria-labelledby="pick-name"></dialog>`;
-    const dlg = root.querySelector("dialog"); dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener("close", () => { now = null; }); float();
+    const dlg = root.querySelector("dialog"); dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener("close", () => { now = null; }); float(); const d3 = root.querySelector("#plan-3d"); if (d3) Planner.view3d(d3, sentPlan.plan);
   }
   const keep = () => mem.set("sessionStorage", "cm-estimate", est);
   const float = () => { const f = root.querySelector(".est-float"), n = count(); f.hidden = !est.items.length; f.querySelector("span").textContent = `This job (${n})`; f.querySelector("b").textContent = money(totals().total); };

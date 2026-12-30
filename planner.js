@@ -57,6 +57,7 @@
   const wood = (p) => Catalog.COLORS[p.mat || "paint"];
   const depth = (p) => Math.max(has(p, "left") ? p.len.left : 0, has(p, "right") ? p.len.right : 0, p.shape === "two" ? 24 + 48 + 24 + (p.island ? 72 : 0) : 0, p.island ? 24 + 40 + 36 + 36 : 84);
   function frame(p) { const W = Math.max(p.len.back, p.len.front || 0), D = depth(p), m = 26, fs = Math.max(W, D) * .036 + 1.6; return { W, D, m, fs, vb: [-m, -m, W + 2 * m, D + 2 * m] }; }
+  const islandAt = (p) => { const { D } = frame(p); return [(p.len.back - (has(p, "right") && !has(p, "left") ? 24 : 0)) / 2 - p.island / 2, p.shape === "two" ? D / 2 - 18 : 24 + Math.min(42, Math.max(30, (D - 60) / 2))]; };
   const seat = (p, w, s, len, d) => { const { D } = frame(p); return w === "back" ? [s, 0, len, d] : w === "front" ? [s, D - d, len, d] : w === "left" ? [0, s, d, len] : [p.len.back - d, s, d, len]; };
   function planView(p, sel = -1, live = false) {
     const { W, D, m, fs, vb } = frame(p), c = wood(p), cab = cabinets(p), out = [], wall = (a) => out.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="#3b465c"/>`), t = 5;
@@ -64,7 +65,7 @@
     if (has(p, "back")) wall([-t, -t, p.len.back + 2 * t, t]); if (has(p, "left")) wall([-t, -t, t, p.len.left + t]); if (has(p, "right")) wall([p.len.back, -t, t, p.len.right + t]); if (has(p, "front")) wall([-t, D, p.len.front + 2 * t, t]);
     for (const q of cab.filter((x) => x.h < 40 && x.wall && x.d === 24)) out.push(R(...seat(p, q.wall, q.s, q.w, 24), c));
     for (const q of cab.filter((x) => x.key === "upper")) { const a = seat(p, q.wall, q.s, q.w, 13); out.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${LINE}" stroke-width=".8" stroke-dasharray="3 2.4"/>`); }
-    if (p.island) { const y = p.shape === "two" ? D / 2 - 18 : 24 + Math.min(42, Math.max(30, (D - 60) / 2)), x = (p.len.back - (has(p, "right") && !has(p, "left") ? 24 : 0)) / 2 - p.island / 2; out.push(R(x, y, p.island, 36, c), T(x + p.island / 2, y + 18, "Island", fs, p.mat === "walnut" || p.mat === "cherry" ? 'style="fill:#fff"' : "")); }
+    if (p.island) { const [x, y] = islandAt(p); out.push(R(x, y, p.island, 36, c), T(x + p.island / 2, y + 18, "Island", fs, p.mat === "walnut" || p.mat === "cherry" ? 'style="fill:#fff"' : "")); }
     p.items.forEach((o, n) => {
       const win = o.k === "window", door = o.k === "door", a = win || door ? (() => { const b = seat(p, o.wall, o.s, o.w, 6), k = 5.5; return o.wall === "back" ? [b[0], -k, b[2], k + 1] : o.wall === "left" ? [-k, b[1], k + 1, b[3]] : o.wall === "right" ? [p.len.back - 1, b[1], k + 1, b[3]] : [b[0], D - 1, b[2], k + 1]; })() : seat(p, o.wall, o.s, o.w, o.k === "fridge" ? 28 : 25);
       const cx = a[0] + a[2] / 2, cy = a[1] + a[3] / 2, on = n === sel, side = o.wall === "left" || o.wall === "right"; let g = "";
@@ -100,11 +101,18 @@
   const svg = (vb, inner, more = "") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map((n) => +n.toFixed(1)).join(" ")}" font-family="Archivo, Arial, sans-serif" ${more}>${inner}</svg>`;
   const planSvg = (p) => { const v = planView(p); return svg(v.vb, v.svg, 'role="img" aria-label="Kitchen plan"'); };
   const frontsHtml = (p) => walls(p).map((w) => { const f = front(p, w); return `<figure class="pl-front"><figcaption>${WALLS[w]}</figcaption>${svg([-1, -1, f.W + 2, f.H + 2], f.svg, 'aria-hidden="true"')}</figure>`; }).join("");
-  async function picture(p) {   // one sheet for the email: the plan and every wall
+  /* the 3D part is big, so it is only fetched when it is needed */
+  let lib3 = null; const from = (document.currentScript?.src || "").split("?")[1], load3 = () => (lib3 ||= import(new URL(`planner3d.js${from ? "?" + from : ""}`, document.baseURI).href).catch((e) => { lib3 = null; throw e; }));
+  async function view3d(el, p) {
+    el.innerHTML = `<p class="v3-wait">Building the 3D view</p>`;
+    try { const m = await load3(); if (el.isConnected) return m.viewer(el, p); } catch (e) { console.error(e); if (el.isConnected) el.innerHTML = `<p class="v3-wait">The 3D view can't open in this browser. The front views still show the kitchen.</p>`; } return null;
+  }
+  async function picture(p) {   // one sheet for the email: the 3D view, the plan and every wall
     const v = planView(p), fs = walls(p).map((w) => [w, front(p, w)]), W = Math.max(v.vb[2], ...fs.map(([, f]) => f.W)) + 24; let y = 34, s = T(W / 2, 17, "Kitchen plan", 11, 'font-weight="700"') + `<g transform="translate(${(W - v.vb[2]) / 2 - v.vb[0]} ${y - v.vb[1]})">${v.svg}</g>`; y += v.vb[3] + 12;
     for (const [w, f] of fs) { s += T(W / 2, y + 6, `${WALLS[w]}, ${ft(p.len[w])}`, 8.5, 'font-weight="700"') + `<g transform="translate(${(W - f.W) / 2} ${y + 14})">${f.svg}</g>`; y += f.H + 32; }
     const k = 1300 / W, src = svg([0, 0, W, y], `<rect width="${W}" height="${y}" fill="#fff"/>${s}`, `width="${Math.round(W * k)}" height="${Math.round(y * k)}"`), im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src); await im.decode();
-    const cv = document.createElement("canvas"); cv.width = Math.round(W * k); cv.height = Math.round(y * k); cv.getContext("2d").drawImage(im, 0, 0); return new Promise((ok) => cv.toBlob(ok, "image/png"));
+    let top = null; try { top = (await Promise.race([load3(), new Promise((ok, no) => setTimeout(() => no(new Error("3D took too long")), 8000))])).still(p); } catch (e) { console.error(e); }
+    const cv = document.createElement("canvas"), up = top ? top.height : 0; cv.width = Math.round(W * k); cv.height = Math.round(y * k) + up; const x2 = cv.getContext("2d"); x2.fillStyle = "#fff"; x2.fillRect(0, 0, cv.width, cv.height); if (top) x2.drawImage(top, 0, 0); x2.drawImage(im, 0, up); return new Promise((ok) => cv.toBlob(ok, "image/png"));
   }
 
   /* ---------- words and codes ---------- */
@@ -125,7 +133,7 @@
   }
 
   /* ---------- the page ---------- */
-  let plan = null, using = false, sel = -1, root = null, msg = "", held = null;
+  let plan = null, using = false, sel = -1, root = null, msg = "", held = null, three = null;
   const keep = () => { try { sessionStorage.setItem("cm-plan", JSON.stringify([encode(plan), using])); } catch {} };
   const load = () => { if (plan) return; try { const [c, u] = JSON.parse(sessionStorage.getItem("cm-plan")); plan = decode(c); using = !!plan && u; } catch {} };
   const icon = (k) => `<svg viewBox="0 0 60 44" aria-hidden="true"><g fill="currentColor">${SHAPES[k][1].map((w) => ({ back: '<rect x="6" y="5" width="48" height="9"/>', left: '<rect x="6" y="5" width="9" height="34"/>', right: '<rect x="45" y="5" width="9" height="34"/>', front: '<rect x="6" y="30" width="48" height="9"/>' })[w]).join("")}</g></svg>`;
@@ -140,7 +148,7 @@
   function draw() {
     const v = planView(plan, sel, true), s = root.querySelector("#pl-plan"), f = document.activeElement?.closest?.(".pl-item[data-n]")?.dataset.n;
     s.setAttribute("viewBox", v.vb.map((n) => +n.toFixed(1)).join(" ")); s.innerHTML = v.svg; if (held) { held.setAttribute("opacity", 0); held.setAttribute("pointer-events", "none"); held.removeAttribute("data-n"); held.removeAttribute("tabindex"); held.setAttribute("aria-hidden", "true"); s.append(held); }   // the piece a finger is on has to stay in the page, or the phone stops reporting the finger
-    root.querySelector("#pl-tray").innerHTML = tray(); root.querySelector("#pl-fronts").innerHTML = frontsHtml(plan); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
+    root.querySelector("#pl-tray").innerHTML = tray(); root.querySelector("#pl-fronts").innerHTML = frontsHtml(plan); three?.update(plan); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
   }
   function page() {
     root.innerHTML = `<div class="page wrap plan"><div class="crumbs"><a href="#quote">Get a quote</a> / <a href="#quote-kitchen">Kitchen</a> / <span>Plan your kitchen</span></div><h1>Plan your kitchen</h1><p class="desc">Rough sizes are fine. We measure everything before we build.</p>
@@ -148,9 +156,9 @@
           <h2>Size</h2><div class="pl-lens" id="pl-lens">${sizes()}</div><div class="pl-two"><label>Ceiling height<select data-o="ceil">${opts(CEIL, plan.ceil)}</select></label><label>Island<select data-o="island">${opts(ISLANDS, plan.island)}</select></label></div></div>
         <div class="pl-b"><h2>Layout</h2><svg id="pl-plan" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="group" aria-label="Kitchen from above"></svg><div id="pl-tray"></div></div>
         <div class="pl-c"><h2>Look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${WOODS.map(([k, t]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${t}</span></label>`).join("")}</div><label>Door style<select data-o="style">${opts(STYLES, plan.style)}</select></label><label>Cabinets on the wall<select data-o="uppers">${opts([[1, "Yes"], [0, "No"]], plan.uppers ? 1 : 0)}</select></label></div></div></div></div>
-      <h2>How it could look</h2><p class="desc">A simple front view of each wall. We work out the exact cabinets with you.</p><div class="pl-fronts" id="pl-fronts"></div>
+      <h2>How it could look</h2><p class="desc">Drag the picture to turn it. We work out the exact cabinets with you.</p><div class="v3" id="pl-3d"></div><div class="pl-fronts" id="pl-fronts"></div>
       <div class="pl-done"><button type="button" class="btn" data-p="use">Use this plan in my quote request</button><button type="button" class="pl-text" data-p="reset">Start over</button></div></div>`;
-    draw();
+    const old = three?.kitchen, box = root.querySelector("#pl-3d"); three = null; draw(); old?.dispose(); view3d(box, plan).then((v) => { if (v && box.isConnected) { three = v; v.update(plan); } });
   }
   const nudge = (d) => { const o = plan.items[sel]; if (!o) return; const want = o.s + d, s = spot(plan, o, o.wall, want); if (s !== null && (s - o.s) * d > 0) o.s = s; else { const [lo, hi] = range(plan, o.wall), jump = plan.items.filter((x) => x !== o && x.wall === o.wall && clash(o.k, x.k)).map((x) => (d > 0 ? x.s + x.w : x.s - o.w)).filter((x) => (x - o.s) * d > 0 && x >= lo && x + o.w <= hi && spot(plan, o, o.wall, x) === Math.round(x)).sort((a, b) => (a - b) * d)[0]; if (jump !== undefined) o.s = Math.round(jump); } msg = ""; draw(); };
   function wire() {
@@ -188,12 +196,12 @@
     });
   }
   window.Planner = {
-    mount(el) { load(); plan ||= starter("L"); sel = -1; msg = ""; root = document.createElement("div"); el.replaceChildren(root); wire(); page(); },
+    mount(el) { load(); plan ||= starter("L"); sel = -1; msg = ""; three = null; root = document.createElement("div"); el.replaceChildren(root); wire(); page(); },
     offer() {   // the box at the top of the kitchen quote form
       load(); return using ? `<div class="full pl-box has"><div>${planSvg(plan)}</div><div><b>Your kitchen plan is attached</b><p>${esc(words(plan).slice(0, 1 + walls(plan).length).join(". "))}.</p><a href="#quote-plan">Change the plan</a><button type="button" class="pl-text" data-unplan>Remove it</button></div></div>`
         : `<div class="full pl-box"><div>${icon("L")}</div><div><b>Want to plan your kitchen first?</b><p>Pick a shape, place the sink and stove, and choose a wood. It's optional.</p><a class="btn line" href="#quote-plan">Plan my kitchen</a></div></div>`;
     },
     attached: () => (load(), using ? plan : null), remove() { using = false; keep(); }, sent() { plan = null; using = false; try { sessionStorage.removeItem("cm-plan"); } catch {} },
-    words, encode, decode, cabinets, planSvg, picture,
+    words, encode, decode, cabinets, planSvg, picture, view3d, islandAt, room: (p) => ({ D: frame(p).D, walls: walls(p) }),
   };
 })();
