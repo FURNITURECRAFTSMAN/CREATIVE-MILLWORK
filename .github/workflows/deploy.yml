@@ -33,7 +33,7 @@ jobs:
           rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'README.md' --exclude '*.txt' ./ _site/
           touch _site/.nojekyll
           # a new version number on every publish, so returning visitors never get old code
-          sed -i -E "s/(src|href)=\"(favicon\.svg|site\.css|site\.js|invoice\.js|tools\.js|catalog\.js|drawings\.js)\"/\1=\"\2?v=${GITHUB_SHA::8}\"/g" _site/index.html
+          sed -i -E "s/(src|href)=\"(favicon\.svg|site\.css|site\.js|invoice\.js|tools\.js|catalog\.js|planner\.js|drawings\.js)\"/\1=\"\2?v=${GITHUB_SHA::8}\"/g" _site/index.html
       - name: Build gallery
         run: |
           python .github/build_gallery.py _site
