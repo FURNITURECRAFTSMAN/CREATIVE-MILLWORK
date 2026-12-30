@@ -16,7 +16,7 @@
 
 **Tools tab:** the job estimator and the invoice maker, behind a PIN. The PIN keeps visitors out, but this code is public, so never put private prices or client details in these files. Shop rates typed into the estimator stay on that device, and Save rates to a file moves them to another one. Estimates and invoices are saved as PDFs on your computer, and Open existing loads them back. To take the tab out of the menu, set `toolsTab` to `false` in `content.json`. The page still opens at the site address with `#tools` on the end.
 
-**Kitchen planner:** customers can plan a kitchen at `#quote-plan` before filling in the kitchen quote form. It never shows prices. The request then includes the plan in words, a drawing, and a link that loads the plan into the estimator (the PIN is still needed).
+**Room planners:** customers can plan a kitchen, bathroom, built-in or closet (`#quote-plan-kitchen` and so on) before filling in the quote form. Sizes are in inches and prices never show. The request then includes the plan in words, a drawing with a 3D view, and a link that loads the plan into the estimator (the PIN is still needed). `planner.js` holds the planner and `planner3d.js` the 3D view.
 
 **Estimator pictures:** `images/products` holds one picture for every product, door style, door count and material. They were made with `.github/pictures/r.py` (Blender). Products and starting prices are in `catalog.js`.
 

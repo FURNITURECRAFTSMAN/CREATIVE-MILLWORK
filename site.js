@@ -105,15 +105,15 @@
   }
   const talk = () => { const s = C.site, a = [s.phone && `call <a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>`, s.email && `email <a class="email" href="mailto:${esc(s.email)}">${esc(s.email)}</a>`].filter(Boolean); return a.length ? `<p class="talk">Prefer to talk? You can ${a.join(" or ")}.</p>` : ""; };
   function quote(k) {
-    const t = TYPES.find((x) => x.k === k), plan = k === "kitchen" && Planner.attached();
+    const t = TYPES.find((x) => x.k === k), plan = Planner.attached(k);
     if (!t) return `<div class="page wrap"><h1>What would you like built?</h1><p class="desc">Pick the closest match and we'll ask a few questions about it.</p>${talk()}${TYPES.some((x) => /^images\//.test(quotePic(x))) ? STOCK : ""}<div class="cards types">${TYPES.map((x) => card("#quote-" + x.k, quotePic(x), x.name, x.text)).join("")}</div></div>`;
     const field = ([label, opt], n) => `<label>${esc(label)}${Array.isArray(opt) ? `<select id="q${n}" name="${esc(label)}">${opt.map((o) => `<option>${esc(o)}</option>`).join("")}</select>` : `<input id="q${n}" name="${esc(label)}" placeholder="${esc(opt)}">`}</label>`;
     return `<div class="page wrap split"><div><div class="crumbs"><a href="#quote">Get a quote</a> / <span>${esc(t.name)}</span></div><h1>${esc(t.name)}</h1><p class="desc">Fill in what you know and skip the rest. Photos of the space help us the most.</p>${talk()}<p class="after" style="margin-top:20px"><a href="#quote" style="color:var(--link)">Choose a different project</a></p>${pic(quotePic(t), t.name)}</div>
-      <form id="form" novalidate><input type="hidden" name="Project" value="${esc(t.name)}">${k === "kitchen" ? Planner.offer() : ""}
+      <form id="form" data-k="${k}" novalidate><input type="hidden" name="Project" value="${esc(t.name)}">${Planner.types.includes(k) ? Planner.offer(k) : ""}
       ${like ? `<p class="full like">Similar to: <b>${esc(like)}</b><input type="hidden" name="Similar to" value="${esc(like)}"></p>` : ""}
       <label>Name (required)<input id="f-name" name="Name" required autocomplete="name"></label><label>Email (required)<input id="f-email" name="email" type="email" required autocomplete="email"></label>
       <label>Phone<input id="f-phone" name="Phone" type="tel" autocomplete="tel"></label><label>Town<input id="f-town" name="Town" autocomplete="address-level2"></label>
-      ${t.ask.filter(([l]) => !plan || l === "Countertops").map(field).join("")}
+      ${t.ask.filter(([l]) => !plan || ["Countertops", "What will it hold?", "What do you need?"].includes(l)).map(field).join("")}
       <label>Budget<input id="f-budget" name="Budget" placeholder="e.g. $15,000, or not sure yet"></label><label>When do you need it?<input id="f-when" name="Timeline" placeholder="e.g. this spring, no rush"></label>
       <label class="full">${plan ? "Anything else we should know?" : "Tell us about the project (required)"}<textarea id="f-details" name="Details" ${plan ? "" : "required"} placeholder="What you want built, where it goes and anything that matters to you"></textarea></label>
       <div class="full"><button type="button" class="drop" id="drop"><b>Add photos</b> of the space, sketches or inspiration<small>Up to 6 pictures. Tap to choose, or drag them here.</small></button><div class="thumbs" id="thumbs"></div></div>
@@ -136,7 +136,7 @@
     drop.onclick = () => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.multiple = true; i.onchange = () => add(i.files); i.click(); };
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over"); drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
     $("#thumbs").onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { URL.revokeObjectURL(pics.splice(+b.dataset.rm, 1)[0].url); draw(); } };
-    const off = $("[data-unplan]", form); if (off) off.onclick = () => { const keep = [...form.querySelectorAll("[id][name]")].map((x) => [x.id, x.value]); Planner.remove(); form.closest(".page").outerHTML = quote("kitchen"); for (const [id, v] of keep) { const x = document.getElementById(id); if (x) x.value = v; } wireForm(); };
+    const off = $("[data-unplan]", form); if (off) off.onclick = () => { const keep = [...form.querySelectorAll("[id][name]")].map((x) => [x.id, x.value]); const k = form.dataset.k; Planner.remove(k); form.closest(".page").outerHTML = quote(k); for (const [id, v] of keep) { const x = document.getElementById(id); if (x) x.value = v; } wireForm(); };
     form.onsubmit = async (e) => {
       e.preventDefault(); if (form._honey.value) return;
       const bad = [...form.querySelectorAll("[required]")].find((el) => !el.value.trim());
@@ -150,10 +150,10 @@
       put("_subject", `Quote request: ${form.Project.value} from ${form.Name.value}`); put("_template", "table"); put("_captcha", "false"); put("_replyto", form.email.value.trim()); put("_next", location.href.split("#")[0] + "#thanks");
       for (const [k, v] of new FormData(form)) if (k !== "_honey" && String(v).trim()) put(k, String(v).trim());
       pics.forEach((p, n) => { const i = document.createElement("input"), dt = new DataTransfer(); i.type = "file"; i.name = "photo" + (n + 1); dt.items.add(new File([p.blob], `photo-${n + 1}.jpg`, { type: "image/jpeg" })); i.files = dt.files; out.append(i); });
-      const b = $("[type=submit]", form); b.disabled = true; b.textContent = "Sending"; const plan = form.Project.value === "Kitchen" && Planner.attached();
+      const b = $("[type=submit]", form); b.disabled = true; b.textContent = "Sending"; const plan = Planner.attached(form.dataset.k);
       if (plan) {   // the layout in words, a drawing, and a link that loads it into the shop's estimator
-        put("Kitchen plan", Planner.words(plan).join("\n")); put("Price this kitchen (shop only)", `${location.href.split(/[?#]/)[0]}#tools-estimator~${Planner.encode(plan)}`);
-        try { const i = document.createElement("input"), dt = new DataTransfer(); i.type = "file"; i.name = "plan"; dt.items.add(new File([await Planner.picture(plan)], "kitchen-plan.png", { type: "image/png" })); i.files = dt.files; out.append(i); } catch (err) { console.error(err); }   // the words still go if the drawing can't be made
+        put(`${Planner.name(plan)} plan`, Planner.words(plan).join("\n")); put("Price this job (shop only)", `${location.href.split(/[?#]/)[0]}#tools-estimator~${Planner.encode(plan)}`);
+        try { const i = document.createElement("input"), dt = new DataTransfer(); i.type = "file"; i.name = "plan"; dt.items.add(new File([await Planner.picture(plan)], `${Planner.word(plan)}-plan.png`, { type: "image/png" })); i.files = dt.files; out.append(i); } catch (err) { console.error(err); }   // the words still go if the drawing can't be made
       }
       document.body.append(out); out.submit();
     };
@@ -207,13 +207,13 @@
 
   /* ---------- routing: #home #about #process #work #work-kitchens #work-kitchens--islands #quote #quote-kitchen #thanks ---------- */
   function render() {
-    const h = location.hash.slice(1), old = route.h; let html = "", title = "", anchor = "", nav = "";
+    const h = location.hash.slice(1), old = route.h; let html = "", title = "", anchor = "", nav = "", planning = "";
     if (h === "app") return;
     if (h === "work") { html = work(); title = C.work.title; nav = "work"; }
     else if (h.startsWith("work-")) {
       const [a, b] = h.slice(5).split("--"), c = cats.find((x) => slug(x.name) === a), i = c && b && c.items.find((x) => slug(x.name) === b); nav = "work";
       html = i ? item(c, i) : c && !b ? category(c) : simple("That page has moved", "Try browsing all of our work instead."); title = i ? i.name : c ? c.name : "Not found";
-    } else if (h === "quote-plan") { html = "<div></div>"; title = "Plan your kitchen"; }
+    } else if (h === "quote-plan" || h.startsWith("quote-plan-")) { planning = Planner.types.includes(h.slice(11)) ? h.slice(11) : "kitchen"; html = "<div></div>"; title = Planner.title(planning); }
     else if (h === "quote" || h.startsWith("quote-")) { if (h === "quote") like = ""; html = quote(h.slice(6)); title = "Get a quote"; }
     else if (h === "invoice") { location.replace("#tools-invoice"); return; }   // the old address
     else if (h === "tools" || h.startsWith("tools-")) { html = "<div></div>"; title = Tools.title(h.slice(5)); nav = "tools"; }
@@ -221,7 +221,7 @@
     else { anchor = h === "about" || h === "process" ? h : ""; nav = anchor; if (!(route.view === "home" && $(".hero"))) html = home(); }
     if (nav !== "tools") Tools.leave();
     const view = html && title ? h : "home"; route = { h, view };
-    if (html) { app.innerHTML = html; if (nav === "tools") Tools.mount(app, C.site, h.slice(5)); if (h === "quote-plan") Planner.mount(app); if (h === "thanks") Planner.sent(); wireStage(); wireForm(); wireInstagram(); }
+    if (html) { app.innerHTML = html; if (nav === "tools") Tools.mount(app, C.site, h.slice(5)); if (planning) Planner.mount(app, planning); if (h === "thanks") Planner.sent(); wireStage(); wireForm(); wireInstagram(); }
     document.body.classList.toggle("on-tools", nav === "tools"); document.body.classList.toggle("on-invoice", h === "tools-invoice");
     document.title = `${title || C.site.homeTitle} | ${C.site.name}`;
     document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + nav && !!nav));

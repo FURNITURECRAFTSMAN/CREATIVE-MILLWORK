@@ -56,7 +56,7 @@
 
   /* ---------- words and pictures for one item ---------- */
   const label = (list, k) => list.find((m) => m[0] === k)?.[1] || "";
-  const nameOf = (it) => (it.p === "custom" ? it.what.trim() || "Custom work" : product(it.p).name);
+  const nameOf = (it) => (it.p === "custom" ? it.what.trim() || "Custom work" : it.label || product(it.p).name);
   const sizeText = (it) => { if (it.p === "custom") return ""; const p = product(it.p); if (p.how === "len") return feet(inches(it.w)); return sizesOf(it).map(([k, n]) => `${short(inches(it[k]))} ${n.toLowerCase()}`).join(", "); };
   const lookText = (it) => (it.p === "custom" ? "" : label(MATERIALS, it.mat) + (product(it.p).plain ? "" : `, ${label(DOORS, it.style).toLowerCase()}`) + (product(it.p).doors ? (it.n === "2" ? ", double doors" : ", single door") : product(it.p).plain ? "" : " fronts"));
   const picture = (it) => (it.p === "custom" ? `<svg viewBox="0 0 240 190" aria-hidden="true"><rect x="60" y="35" width="120" height="120" rx="4" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="9 8"/><path d="M120 70v50M95 95h50" stroke="currentColor" stroke-width="5"/></svg>` : `<img src="${Catalog.photo(it.p, it)}" alt="" width="600" height="475" loading="lazy">`);
@@ -88,12 +88,12 @@
     ${GROUPS.map(([g, name]) => `<h3>${name}</h3><div class="est-grid">${PRODUCTS.filter((p) => p.group === g).map((p) => rateBox(p.key, p.name, UNIT[p.how])).join("")}</div>`).join("")}
     <h3>Materials, % added</h3><div class="est-grid">${MATERIALS.map((p) => rateBox(p[0], p[1])).join("")}</div><h3>Doors, % added</h3><div class="est-grid">${DOORS.map((p) => rateBox(p[0], p[1])).join("")}</div><h3>Whole job</h3><div class="est-grid">${JOBWIDE.map((p) => rateBox(p[0], p[1])).join("")}</div></details>`;
   const planItems = (p) => {   // equal cabinets become one line
-    const out = []; for (const c of Planner.cabinets(p)) { const it = { ...start(c.key), w: typed(c.w), h: typed(c.h), d: typed(c.d), mat: p.mat || "paint", style: p.style || "shaker", n: usual(product(c.key), c.w) }, same = out.find((o) => o.p === it.p && o.w === it.w); if (same) same.qty = String(+same.qty + 1); else out.push(it); } return out;
+    const out = []; for (const c of Planner.cabinets(p)) { const it = { ...start(c.key), w: typed(c.w), h: typed(c.h), d: typed(c.d), mat: p.mat || "paint", style: p.style || "shaker", n: usual(product(c.key), c.w), label: c.label || "" }, same = out.find((o) => ["p", "w", "h", "d", "label"].every((k) => o[k] === it[k])); if (same) same.qty = String(+same.qty + 1); else out.push(it); } return out;
   };
   const planBox = () => {
     if (!sentPlan) return ""; const p = sentPlan.plan; if (!p) return `<div class="plan-in"><p>This plan link is incomplete. Copy the whole link from the email and try again.</p></div>`;
     const n = Planner.cabinets(p).length, done = est.plans.includes(sentPlan.code);
-    return `<div class="plan-in"><div>${Planner.planSvg(p)}<div class="v3" id="plan-3d"></div></div><div><h2>Customer's kitchen plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} cabinets to the job</button>`}</div></div>`;
+    return `<div class="plan-in"><div>${Planner.planSvg(p)}<div class="v3" id="plan-3d"></div></div><div><h2>Customer's ${Planner.word(p)} plan</h2><ul>${Planner.words(p).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${done ? `<p><b>Added to this job.</b> Check the sizes before you quote.</p>` : `<button type="button" class="btn" data-do="add-plan">Add its ${n} ${n === 1 ? "piece" : "pieces"} to the job</button>`}</div></div>`;
   };
   function draw() {
     root.innerHTML = `<h1>Job estimator</h1><p class="desc">Tap a picture, type the size and add it to the job.</p>
@@ -116,7 +116,7 @@
   function pick(it, n) {
     now = { ...it }; at = n; const p = product(it.p), dlg = root.querySelector("dialog");
     const size = ([k, name]) => `<label>${name}<input data-s="${k}" autocomplete="off" ${/^\d*$/.test(now[k]) ? 'inputmode="text"' : ""} placeholder="Inches" value="${esc(now[k])}"><small data-h="${k}">${sizeNote(k)}</small></label>`;
-    dlg.innerHTML = `<form class="pick-in" novalidate><button type="button" class="pick-x" data-do="close" aria-label="Close">×</button><div class="pick-pic"><div id="pick-pic">${picture(now)}</div>${p ? `<figure class="to-size"><div id="pick-sketch">${sketch(now)}</div><figcaption>Your size</figcaption></figure>` : ""}</div><div class="pick-form"><h2 id="pick-name">${p ? p.name : "Something else"}</h2>
+    dlg.innerHTML = `<form class="pick-in" novalidate><button type="button" class="pick-x" data-do="close" aria-label="Close">×</button><div class="pick-pic"><div id="pick-pic">${picture(now)}</div>${p ? `<figure class="to-size"><div id="pick-sketch">${sketch(now)}</div><figcaption>Your size</figcaption></figure>` : ""}</div><div class="pick-form"><h2 id="pick-name">${p ? esc(nameOf(it)) : "Something else"}</h2>
       ${p ? `<div class="pick-sizes">${SIZES[p.how].map(size).join("")}</div><p class="pick-tip">Sizes in inches.</p>
       <fieldset><legend>Material</legend><div class="woods">${MATERIALS.map(([k, m]) => `<label><input type="radio" name="mat" data-s="mat" value="${k}" ${now.mat === k ? "checked" : ""}><i style="background:${COLORS[k]}"></i><span>${m}</span></label>`).join("")}</div></fieldset>
       ${p.doors ? `<fieldset><legend>${p.how === "each" ? "How many doors" : "Doors"}</legend><div class="pair">${[["1", "Single"], ["2", "Double"]].map(([k, m]) => `<label><input type="radio" name="n" data-s="n" value="${k}" ${now.n === k ? "checked" : ""}><span>${m}</span></label>`).join("")}</div></fieldset>` : ""}
@@ -168,7 +168,7 @@
     const b = e.target.closest("[data-do]"); if (!b) return; const a = b.dataset.do;
     if (a === "group") { group = b.dataset.k; root.querySelectorAll("#est-groups .chip").forEach((c) => c.setAttribute("aria-pressed", c === b)); root.querySelector("#est-goods").innerHTML = goods(); }
     if (a === "pick") pick(start(b.dataset.k), -1);
-    if (a === "add-plan") { const p = sentPlan.plan; est.items.push(...planItems(p)); est.plans.push(sentPlan.code); if (p.mat) est.mat = p.mat; if (p.style) est.style = p.style; keep(); draw(); }
+    if (a === "add-plan") { const p = sentPlan.plan; est.items.push(...planItems(p)); est.plans.push(sentPlan.code); if (p.mat) est.mat = p.mat; if (p.style) est.style = p.style; group = p.type; keep(); draw(); }
     if (a === "edit") pick(est.items[+b.dataset.n], +b.dataset.n);
     if (a === "close") root.querySelector("dialog").close();
     if (a === "less" || a === "more") { now.qty = String(Math.min(999, Math.max(1, qty(now) + (a === "more" ? 1 : -1)))); root.querySelector('dialog [data-s="qty"]').value = now.qty; change(); }
@@ -206,6 +206,7 @@
     { key: "invoice", name: "Invoice maker", text: "Fill in, save and print invoices and estimates.", open: (box, s) => Invoice.mount(box, s) },
   ];
   window.Tools = {
+    inches, typed,
     title: (tab) => LIST.find((t) => "-" + t.key === tab.split("~")[0])?.name || "Tools",
     leave() { opened = false; },
     mount(el, s, tab) {
