@@ -22,6 +22,8 @@
 
 **Google and the web address:** `site.url` in `content.json` is the site's address. Change it when the site gets its own domain. The page list for Google is at `sitemap.xml`. If Google Search Console gives you a verification code, paste it into `googleVerification`.
 
+**Dark or light:** the site opens in dark mode. To make light the default, change `data-theme="dark"` to `data-theme="light"` at the top of `index.html`.
+
 **Quote page and home page pictures:** `images/quote` holds one stand-in picture per project type. When a category gets its first real photo, the quote page uses that instead. `images/kitchen.jpg` is the finished side of the home page slider, and the drawing in `drawings.js` is traced from it, so the two change together.
 
 **Where the sample photos came from** (free to use under the Unsplash license):

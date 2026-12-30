@@ -234,7 +234,7 @@
   /* ---------- clicks ---------- */
   const menu = (on) => { document.body.classList.toggle("open", on); $(".menu").setAttribute("aria-expanded", on); };
   $(".menu").onclick = () => menu(!document.body.classList.contains("open"));
-  $("#theme").onclick = () => { const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark"; r.dataset.theme = t; try { localStorage.setItem("cm-theme", t); } catch {} };
+  $("#theme").onclick = () => { const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark"; r.dataset.theme = t; try { localStorage.setItem("cm-look", t); } catch {} };
   document.addEventListener("click", (e) => {
     const on = (s) => e.target.closest(s); let b;
     if ((b = on("[data-photo]"))) open(shown, +b.dataset.photo);
