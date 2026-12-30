@@ -6,18 +6,18 @@
   const WALLS = { back: "Back wall", left: "Left wall", right: "Right wall", front: "Opposite wall" };
   /* what can go on a wall: name, width, depth, level. Level 1 is low, 2 is high on the wall, 3 is floor to top. Two things clash when they share a level */
   const KINDS = {
-    sink: ["Sink", 36, 24, 1], stove: ["Stove", 30, 24, 1], fridge: ["Fridge", 36, 28, 3], dish: ["Dishwasher", 24, 24, 1], pantry: ["Pantry", 30, 24, 3],
+    base: ["Base cabinet", 30, 24, 1], drawers: ["Drawer cabinet", 24, 24, 1], upper: ["Wall cabinet", 30, 13, 2], sink: ["Sink cabinet", 36, 24, 1], stove: ["Stove", 30, 24, 3], fridge: ["Fridge", 36, 28, 3], dish: ["Dishwasher", 24, 24, 1], pantry: ["Pantry", 30, 24, 3],
     vanity: ["Single vanity", 36, 21, 1], vanity2: ["Double vanity", 60, 21, 1], linen: ["Linen cabinet", 18, 18, 3], wallcab: ["Wall cabinet", 24, 9, 2], toilet: ["Toilet", 30, 28, 1], tub: ["Tub", 60, 30, 1], shower: ["Shower", 36, 36, 3],
     combo: ["Cabinet with shelves", 36, 18, 3], shelves: ["Bookshelves", 36, 12, 3], tall: ["Tall cabinet", 30, 18, 3], tv: ["TV wall", 72, 18, 3], lockers: ["Mudroom lockers", 60, 18, 3], bench: ["Window seat", 60, 20, 1], desk: ["Desk", 60, 24, 1], ledge: ["Floating shelves", 48, 10, 2], fire: ["Fireplace", 54, 6, 3],
     hang: ["Hanging", 48, 20, 3], hang2: ["Double hanging", 36, 20, 3], racks: ["Shelves", 24, 14, 3], tower: ["Drawers and shelves", 30, 20, 3], shoes: ["Shoe shelves", 24, 14, 3], robe: ["Wardrobe with doors", 48, 24, 3],
     window: ["Window", 36, 0, 2], door: ["Door or opening", 32, 0, 3],
   };
   const MAX = { sink: 2, stove: 1, fridge: 1, dish: 1, vanity: 2, vanity2: 1, toilet: 1, tub: 1, shower: 1, fire: 1, tv: 1 };
-  const SHORT = { dish: "DW", door: "Door", vanity: "Vanity", lockers: "Lockers", bench: "Seat", combo: "Cabinet, shelves", tower: "Drawers, shelves", robe: "Wardrobe", linen: "Linen", ledge: "Shelves" };
+  const SHORT = { base: "Cabinet", drawers: "Drawers", sink: "Sink", upper: "Wall cabinet", dish: "DW", door: "Door", vanity: "Vanity", lockers: "Lockers", bench: "Seat", combo: "Cabinet, shelves", tower: "Drawers, shelves", robe: "Wardrobe", linen: "Linen", ledge: "Shelves" };
   const PAINT = ["paint", "Painted"], WOOD = [["maple", "Maple"], ["redoak", "Red oak"], ["cherry", "Cherry"], ["whiteoak", "White oak"], ["walnut", "Walnut"]], LAM = ["laminate", "Laminate"], MEL = ["melamine", "White melamine"], ASK = ["", "Not sure yet"];
   const STYLES = [["shaker", "Shaker"], ["slab", "Slab"], ["raised", "Raised panel"], ["inset", "Inset"], ASK];
   const TYPES = {
-    kitchen: { name: "Kitchen", word: "kitchen", pic: "base", kinds: ["sink", "stove", "fridge", "dish", "pantry"], woods: [PAINT, ...WOOD, LAM, ASK], first: "L", room: 84, len: { one: { back: 168 }, L: { back: 144, right: 120 }, U: { left: 120, back: 156, right: 120 }, two: { back: 144, front: 144, across: 100 } }, islands: [0, 48, 60, 72, 84, 96], islandD: 36, islandH: 34.5, offer: "Pick a shape, place the sink and stove, and choose a wood." },
+    kitchen: { name: "Kitchen", word: "kitchen", pic: "base", kinds: ["base", "drawers", "upper", "pantry", "sink", "stove", "fridge", "dish"], woods: [PAINT, ...WOOD, LAM, ASK], first: "L", room: 84, len: { one: { back: 168 }, L: { back: 144, right: 120 }, U: { left: 120, back: 156, right: 120 }, two: { back: 144, front: 144, across: 100 } }, islands: [0, 48, 60, 72, 84, 96], islandD: 36, islandH: 34.5, offer: "Pick a shape, add the cabinets you want, and see it in 3D." },
     bathroom: { name: "Bathroom", word: "bathroom", pic: "vanity", kinds: ["vanity", "vanity2", "linen", "wallcab", "toilet", "tub", "shower"], woods: [PAINT, ...WOOD, LAM, ASK], first: "L", room: 72, len: { one: { back: 108 }, L: { back: 96, right: 96 }, U: { left: 84, back: 96, right: 84 }, two: { back: 96, front: 96, across: 84 } }, offer: "Place the vanity, toilet and tub, and choose a wood." },
     "built-in": { name: "Built-in", word: "built-in", pic: "bookcase", kinds: ["combo", "shelves", "tall", "tv", "lockers", "bench", "desk", "ledge", "fire"], woods: [PAINT, ...WOOD, LAM, ASK], first: "books", room: 60, tall: 90, offer: "Start with a bookcase, media wall, mudroom, window seat or desk, and make it fit your wall." },
     closet: { name: "Closet", word: "closet", pic: "tower", kinds: ["hang", "hang2", "racks", "tower", "shoes", "robe"], woods: [PAINT, MEL, ...WOOD, ASK], first: "U", room: 60, tall: 84, len: { one: { back: 96 }, L: { back: 84, right: 72 }, U: { left: 84, back: 96, right: 84 }, two: { back: 96, front: 96, across: 84 } }, islands: [0, 36, 48, 60, 72], islandD: 30, islandH: 36, offer: "Set the size, then place hanging space, shelves and drawers." },
@@ -37,7 +37,7 @@
   const islandAt = (p) => { const d = Y0(p).islandD, D = depth(p); return [(p.len.back - (has(p, "right") && !has(p, "left") ? 24 : 0)) / 2 - p.island / 2, p.shape === "two" ? D / 2 - d / 2 : 24 + Math.min(42, Math.max(24, (D - 24 - d) / 2))]; };
 
   /* ---------- where things may go ---------- */
-  const range = (p, w) => (p.type !== "kitchen" ? [0, p.len[w]] : w === "back" ? [has(p, "left") ? 24 : 0, p.len.back - (has(p, "right") ? 24 : 0)] : [w === "front" ? 0 : 24, p.len[w]]);   // kitchen corners belong to the cabinets
+  const range = (p, w) => [0, p.len[w]];
   const blocks = (p, it, w) => p.items.filter((o) => o !== it && level(it) & level(o)).map((o) => {   // what is already taken along this wall, counting things that reach around a corner
     if (o.wall === w) return [o.s, o.s + o.w];
     const a = seat(p, w, 0, p.len[w], Math.max(2, deep(it))), b = seat(p, o.wall, o.s, o.w, Math.max(2, deep(o))), x0 = Math.max(a[0], b[0]), x1 = Math.min(a[0] + a[2], b[0] + b[2]), y0 = Math.max(a[1], b[1]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
@@ -46,6 +46,17 @@
   function spot(p, it, w, want) {   // the closest free place on a wall, or null
     const [lo, hi] = range(p, w), taken = blocks(p, it, w), ok = (s) => s >= lo - .01 && s + it.w <= hi + .01 && taken.every(([a, b]) => s + it.w <= a + .01 || s >= b - .01);
     return [Math.min(hi - it.w, Math.max(lo, want)), ...taken.flatMap(([a, b]) => [a - it.w, b])].map(eighth).filter(ok).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? null;
+  }
+  function snap(p, it, w, want) {   // while dragging, line up with whatever is close
+    const ends = [0, p.len[w] - it.w, ...blocks(p, it, w).flatMap(([a, b]) => [a - it.w, b]), ...p.items.filter((o) => o !== it && o.wall === w).flatMap((o) => [o.s, o.s + o.w - it.w])].map(eighth).filter((s) => Math.abs(s - want) < 2.5 && spot(p, it, w, s) === s).sort((a, b) => Math.abs(a - want) - Math.abs(b - want)); return ends[0] ?? spot(p, it, w, Math.round(want));
+  }
+  function free(p, it, w) {   // the open stretches of a wall for this kind of thing
+    const out = []; let s = 0; for (const [a, b] of [...blocks(p, it, w).sort((x, y) => x[0] - y[0]), [p.len[w], p.len[w]]]) { if (a - s > .05) out.push([s, a - s]); s = Math.max(s, b); } return out;
+  }
+  function fill(p) {   // puts cabinets in every open stretch of a kitchen. They are ordinary pieces, so they can be moved or removed
+    let n = 0; for (const k of ["base", "upper"]) for (const w of walls(p)) for (const [s, len] of free(p, { k, w: 1 }, w)) { if (len < 9) continue; const m = Math.ceil((len - .5) / 36), e = Math.floor(len / m * 8) / 8; for (let i = 0; i < m; i++) { p.items.push({ k, wall: w, s: eighth(s + i * e), w: e }); n++; } }
+    const st = p.items.find((o) => o.k === "stove"), near = st && !p.items.some((o) => o.k === "drawers") && p.items.filter((o) => o.k === "base" && o.wall === st.wall && (Math.abs(o.s + o.w - st.s) < 2 || Math.abs(o.s - st.s - st.w) < 2)).sort((a, b) => b.w - a.w)[0]; if (near) near.k = "drawers";   // pots and pans beside the stove
+    return n;
   }
   function place(p, it, w, want) { for (const x of [w, ...walls(p).filter((v) => v !== w)]) { if (!has(p, x)) continue; const s = spot(p, it, x, x === w ? want : p.len[x] / 2); if (s !== null) { it.wall = x; it.s = s; if (!p.items.includes(it)) p.items.push(it); return true; } } return false; }
   const add = (p, k, w, mid, wide = KINDS[k][1]) => place(p, { k, w: wide }, w, mid - wide / 2);
@@ -70,29 +81,19 @@
     const old = p.items, lost = []; p.items = []; for (const it of old) if (!place(p, it, has(p, it.wall) ? it.wall : "back", it.s)) lost.push(KINDS[it.k][0]); return lost;
   }
 
-  /* ---------- the cabinets: what fills the gaps in a kitchen, or the pieces that were placed ---------- */
-  function gaps(p, w, from, block) {
-    const cuts = p.items.filter((o) => o.wall === w && block(o)).sort((a, b) => a.s - b.s), out = []; let s = from;
-    for (const c of [...cuts, { s: p.len[w], w: 0 }]) { if (c.s - s >= 9) out.push([s, c.s - s]); s = Math.max(s, c.s + c.w); } return out;
-  }
+  /* ---------- the cabinets, as products for the estimator. i is the piece each one belongs to ---------- */
   const upperH = (p) => (p.ceil < 96 ? Math.max(18, Math.floor(p.ceil - 60)) : Math.min(60, 36 + 6 * Math.floor((p.ceil - 96) / 12)));
   function cabinets(p) {
-    const out = [], H = topOf(p), run = (key, w, g, h, d) => { for (const [s, len] of g) { const n = Math.ceil((len - .5) / 36), e = Math.floor(len / n * 8) / 8; for (let i = 0; i < n; i++) out.push({ key, wall: w, s: s + i * len / n, w: e, h, d }); } };
-    if (p.type !== "kitchen") {
-      const put = (o, key, h, d = deep(o), label = "") => out.push({ key, wall: o.wall, s: o.s, w: o.w, h, d, label });
-      const PIECE = {
+    const out = [], H = topOf(p); let at = 0;
+    const put = (o, key, h, d = deep(o), label = "") => out.push({ i: at, key, wall: o.wall, s: o.s, w: o.w, h, d, label });
+    const PIECE = {
+        base: (o) => put(o, "base", 34.5), drawers: (o) => put(o, "drawers", 34.5), upper: (o) => put(o, "upper", upperH(p)), sink: (o) => put(o, "sink", 34.5), pantry: (o) => put(o, "pantry", Math.min(96, p.ceil - 6)),
         vanity: (o) => put(o, p.float ? "floating" : "vanity", p.float ? 20 : 34.5), vanity2: (o) => put(o, p.float ? "floating" : "vanity2", p.float ? 20 : 34.5, 21, p.float ? "Floating double vanity" : ""), linen: (o) => put(o, "linen", Math.min(84, p.ceil - 6)), wallcab: (o) => put(o, "upper", 30),
         combo: (o) => { put(o, "base", 30, 18, "Lower cabinet"); put(o, "bookcase", H - 30, 12, "Shelves above cabinet"); }, shelves: (o) => put(o, "bookcase", H), tall: (o) => put(o, "wardrobe", H, 18, "Tall cabinet"), tv: (o) => put(o, "media", H), lockers: (o) => put(o, "mudroom", Math.min(H, 84)), bench: (o) => put(o, "bench", 18), desk: (o) => put(o, "desk", 30), ledge: (o) => { put(o, "shelf", 2); put(o, "shelf", 2); },
         hang: (o) => put(o, "walkin", H), hang2: (o) => put(o, "walkin", H, 20, "Double hanging section"), racks: (o) => put(o, "bookcase", H, 14, "Closet shelves"), shoes: (o) => put(o, "bookcase", H, 14, "Shoe shelves"), tower: (o) => put(o, "tower", H), robe: (o) => put(o, "wardrobe", H),
       };
-      for (const o of p.items) PIECE[o.k]?.(o);
-    } else for (const w of walls(p)) {
-      const side = w === "left" || w === "right"; run("base", w, gaps(p, w, side ? 24 : 0, (o) => o.k !== "window"), 34.5, 24);
-      for (const o of p.items) if (o.wall === w) { if (o.k === "sink") out.push({ key: "sink", wall: w, s: o.s, w: o.w, h: 34.5, d: 24 }); if (o.k === "pantry") out.push({ key: "pantry", wall: w, s: o.s, w: o.w, h: Math.min(96, p.ceil - 6), d: 24 }); }
-      if (p.uppers) run("upper", w, gaps(p, w, side ? 13 : 0, (o) => ["window", "door", "fridge", "pantry", "stove"].includes(o.k)), upperH(p), 13);
-    }
-    const st = p.items.find((o) => o.k === "stove"), near = st && out.filter((c) => c.key === "base" && c.wall === st.wall && (Math.abs(c.s + c.w - st.s) < 2 || Math.abs(c.s - st.s - st.w) < 2)).sort((a, b) => b.w - a.w)[0]; if (near) near.key = "drawers";   // pots and pans beside the stove
-    if (p.island) out.push({ key: p.type === "closet" ? "closetisland" : "island", wall: "", s: 0, w: p.island, h: Y0(p).islandH, d: Y0(p).islandD });
+    p.items.forEach((o, i) => { at = i; PIECE[o.k]?.(o); });
+    if (p.island) out.push({ i: -1, key: p.type === "closet" ? "closetisland" : "island", wall: "", s: 0, w: p.island, h: Y0(p).islandH, d: Y0(p).islandD });
     return out;
   }
 
@@ -103,17 +104,17 @@
   const fitT = (x, y, t, fs, room, more) => T(x, y, t, Math.max(fs * .5, Math.min(fs, room / (t.length * .66))), more);   // smaller letters where the piece is narrow
   const wood = (p) => Catalog.COLORS[p.mat || "paint"], isDark = (p) => p.mat === "walnut" || p.mat === "cherry";
   function frame(p) { const W = Math.max(p.len.back, p.len.front || 0), D = depth(p), fs = Math.max(W, D) * .036 + 1.2, m = 10 + fs * 2.4; return { W, D, m, fs, vb: [-m, -m, W + 2 * m, D + 2 * m] }; }
-  const FILL = { window: "#a9d3ea", door: "#f4f1ea", fridge: "#d5dae0", sink: "#fff", stove: "#4a5160", dish: "#e8ebef", toilet: "none", tub: "#fff", shower: "#e3eef3", fire: "#c9c5bd", ledge: "none", wallcab: "none", bench: "#a9b9d6" };
+  const FILL = { window: "#a9d3ea", door: "#f4f1ea", fridge: "#d5dae0", sink: "#fff", stove: "#4a5160", dish: "#e8ebef", toilet: "none", tub: "#fff", shower: "#e3eef3", fire: "#c9c5bd", ledge: "none", wallcab: "none", upper: "none", bench: "#a9b9d6" };
   function planView(p, sel = -1, live = false) {
     const { W, D, m, fs, vb } = frame(p), c = wood(p), white = isDark(p) ? 'fill="#fff"' : "", out = [], wall = (...a) => out.push(R(...a, "#3b465c", 'stroke="none"')), t = 5, L = p.len;
     out.push(R(0, 0, W, D, "#f4f1ea", 'stroke="none"'));
     if (has(p, "back")) wall(-t, -t, L.back + 2 * t, t); if (has(p, "left")) wall(-t, -t, t, L.left + t); if (has(p, "right")) wall(L.back, -t, t, L.right + t); if (has(p, "front")) wall(-t, D, L.front + 2 * t, t);
-    if (p.type === "kitchen") { const all = cabinets(p); for (const q of all) if (q.wall && q.d === 24 && q.h < 40) out.push(R(...seat(p, q.wall, q.s, q.w, 24), c)); for (const q of all) if (q.key === "upper") out.push(R(...seat(p, q.wall, q.s, q.w, 13), "none", `stroke="${LINE}" stroke-width=".8" stroke-dasharray="3 2.4"`)); }
     if (p.island) { const [x, y] = islandAt(p), d = Y0(p).islandD; out.push(R(x, y, p.island, d, c), T(x + p.island / 2, y + d / 2, "Island", fs, white)); }
-    p.items.forEach((o, n) => {
-      const win = o.k === "window", door = o.k === "door", side = o.wall === "left" || o.wall === "right", inX = o.wall === "left" ? 1 : o.wall === "right" ? -1 : 0, inY = o.wall === "back" ? 1 : o.wall === "front" ? -1 : 0, d = deep(o) + (p.type === "kitchen" && o.k !== "fridge" ? 1 : 0);
+    const order = p.items.map((o, n) => n).sort((a, b) => (level(p.items[a]) === 2) - (level(p.items[b]) === 2));   // things high on the wall are drawn last
+    order.forEach((n) => {
+      const o = p.items[n], win = o.k === "window", door = o.k === "door", side = o.wall === "left" || o.wall === "right", inX = o.wall === "left" ? 1 : o.wall === "right" ? -1 : 0, inY = o.wall === "back" ? 1 : o.wall === "front" ? -1 : 0, d = deep(o) + (["sink", "stove", "dish"].includes(o.k) ? 1 : 0);
       const at = (s, out0, len, dd) => { const S = o.s + s; return o.wall === "back" ? [S, out0, len, dd] : o.wall === "front" ? [S, D - out0 - dd, len, dd] : o.wall === "left" ? [out0, S, dd, len] : [L.back - out0 - dd, S, dd, len]; };   // a box given along the wall and out from it
-      const a = win || door ? at(0, -5.5, o.w, 6.5) : at(0, 0, o.w, d), cx = a[0] + a[2] / 2, cy = a[1] + a[3] / 2, mid = o.w / 2; let g = R(...a, FILL[o.k] || c, n === sel ? 'stroke="#d08a2e" stroke-width="2.4"' : o.k === "toilet" ? 'stroke="none"' : o.k === "ledge" || o.k === "wallcab" ? 'stroke-dasharray="3 2"' : "");
+      const a = win || door ? at(0, -5.5, o.w, 6.5) : at(0, 0, o.w, d), cx = a[0] + a[2] / 2, cy = a[1] + a[3] / 2, mid = o.w / 2; let g = R(...a, FILL[o.k] || c, n === sel ? 'stroke="#d08a2e" stroke-width="2.4"' : o.k === "toilet" ? 'stroke="none"' : o.k === "ledge" || o.k === "wallcab" || o.k === "upper" ? 'stroke-dasharray="3 2"' : "");
       if (o.k === "sink") g += R(...at(mid - 11, 5, 22, 14), "#c5ccd4", 'rx="3"');
       if (o.k === "stove") for (const i of [-1, 1]) for (const j of [-1, 1]) g += `<circle cx="${cx + i * 6.4}" cy="${cy + j * 5.6}" r="3.6" fill="none" stroke="#fff" stroke-width="1"/>`;
       if (o.k === "toilet") g += R(...at(mid - 9, 0, 18, 8), "#fff", 'rx="1.5"') + R(...at(mid - 7, 8, 14, 19), "#fff", 'rx="6.5"');
@@ -123,7 +124,7 @@
       if (o.k === "hang" || o.k === "hang2") for (let s = 3; s < o.w - 1; s += 3) g += R(...at(s, 2, .01, d - 4), "none", `stroke="${isDark(p) ? "#fff" : INK}" stroke-opacity=".35" stroke-width=".7"`);
       if (o.k === "tv") g += R(...at(o.w * .12, 5, o.w * .76, 2.5), "#23272e");
       if (door) g += side ? `<path d="M${cx} ${a[1]}h${inX * o.w}A${o.w} ${o.w} 0 0 ${inX > 0 ? 1 : 0} ${cx} ${a[1] + o.w}" fill="none" stroke="${LINE}" stroke-width=".9"/>` : `<path d="M${a[0]} ${cy}v${inY * o.w}A${o.w} ${o.w} 0 0 ${inY > 0 ? 0 : 1} ${a[0] + o.w} ${cy}" fill="none" stroke="${LINE}" stroke-width=".9"/>`;
-      const push = win || door ? -fs * 1.15 : ["sink", "stove", "vanity", "vanity2", "wallcab", "toilet"].includes(o.k) ? d / 2 + fs * .75 : o.k === "desk" ? d * .24 : o.k === "tv" ? 3 : 0, lx = cx + inX * push, ly = cy + inY * push, onWood = (!push || o.k === "desk" || o.k === "tv") && !FILL[o.k];
+      const push = win || door ? -fs * 1.15 : ["sink", "stove", "vanity", "vanity2", "wallcab", "toilet"].includes(o.k) ? d / 2 + fs * .75 : ["desk", "base", "drawers", "dish"].includes(o.k) ? d * .26 : o.k === "tv" ? 3 : 0, lx = cx + inX * push, ly = cy + inY * push, onWood = (!push || ["desk", "tv", "base", "drawers"].includes(o.k)) && !FILL[o.k];
       g += fitT(lx, ly, SHORT[o.k] || KINDS[o.k][0], fs * .82, o.w - 2, `${side ? `transform="rotate(${o.wall === "left" ? -90 : 90} ${lx.toFixed(2)} ${ly.toFixed(2)})"` : ""} ${onWood ? white : ""}`);
       out.push(live ? `<g class="pl-item" data-n="${n}" tabindex="0" role="button" aria-label="${KINDS[o.k][0]}, ${WALLS[o.wall].toLowerCase()}. Use the arrow keys to move it."><rect x="${a[0] - 5}" y="${a[1] - 5}" width="${a[2] + 10}" height="${a[3] + 10}" fill="transparent"/>${g}</g>` : g);
     });
@@ -165,7 +166,7 @@
       }
     }
     const row = (list, y) => { for (const [s, n] of list) { const x = X(s, n); out.push(`<path d="M${x} ${y - 2.6}v5.2M${x + n} ${y - 2.6}v5.2" stroke="${SOFT}" stroke-width=".5"/>`, fitT(x + n / 2, y, inch(n), 5, n - 1.5)); } };   // sizes in inches
-    row([...cabs.filter((q) => !["upper", "sink", "pantry"].includes(q.key)), ...mine.filter((o) => level(o) !== 2)].map((q) => [q.s, q.w]), y0 + H + 5.5); row([...cabs.filter((q) => q.key === "upper"), ...mine.filter((o) => level(o) === 2)].map((q) => [q.s, q.w]), 5.5);
+    row(mine.filter((o) => level(o) !== 2).map((q) => [q.s, q.w]), y0 + H + 5.5); row(mine.filter((o) => level(o) === 2).map((q) => [q.s, q.w]), 5.5);
     return { W: L, H: y0 + H + 11, svg: out.join("") };
   }
   const svg = (vb, inner, more = "") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map((n) => +n.toFixed(1)).join(" ")}" font-family="Archivo, Arial, sans-serif" ${more}>${inner}</svg>`;
@@ -173,9 +174,9 @@
   const frontsHtml = (p) => walls(p).map((w) => { const f = front(p, w); return `<figure class="pl-front"><figcaption>${title(p, w)}</figcaption>${svg([-1, 0, f.W + 2, f.H], f.svg, 'aria-hidden="true"')}</figure>`; }).join("");
   /* the 3D part is big, so it is only fetched when it is needed */
   let lib3 = null; const from = (document.currentScript?.src || "").split("?")[1], load3 = () => (lib3 ||= import(new URL(`planner3d.js${from ? "?" + from : ""}`, document.baseURI).href).catch((e) => { lib3 = null; throw e; }));
-  async function view3d(el, p) {
+  async function view3d(el, p, hooks) {
     el.innerHTML = `<p class="v3-wait">Building the 3D view</p>`;
-    try { const m = await load3(); if (el.isConnected) return m.viewer(el, p); } catch (e) { console.error(e); if (el.isConnected) el.innerHTML = `<p class="v3-wait">The 3D view can't open in this browser. The other drawings still show the plan.</p>`; } return null;
+    try { const m = await load3(); if (el.isConnected) return m.viewer(el, p, hooks); } catch (e) { console.error(e); if (el.isConnected) el.innerHTML = `<p class="v3-wait">The 3D view can't open in this browser. The other drawings still show the plan.</p>`; } return null;
   }
   async function picture(p) {   // one sheet for the email: the 3D view, the plan and every wall
     const v = planView(p), fs = walls(p).map((w) => [w, front(p, w)]), W = Math.max(v.vb[2], ...fs.map(([, f]) => f.W)) + 24; let y = 26, s = T(W / 2, 14, `${Y0(p).name} plan`, 9, 'font-weight="700"') + `<g transform="translate(${(W - v.vb[2]) / 2 - v.vb[0]} ${y - v.vb[1]})">${v.svg}</g>`; y += v.vb[3] + 10;
@@ -188,15 +189,16 @@
   /* ---------- words and codes ---------- */
   const named = (list, k) => list.find((x) => x[0] === k)?.[1] || "", allWoods = [PAINT, MEL, LAM, ...WOOD, ASK], fromLeft = (p, o) => (flip(o) ? p.len[o.wall] - o.s - o.w : o.s);
   const words = (p) => [`${p.type === "built-in" ? "Built-in on one wall" : SHAPES[p.shape][0]}${p.island ? ` with an island ${inch(p.island)} by ${inch(Y0(p).islandD)}` : ""}`, ...walls(p).map((w) => `${WALLS[w]}: ${inch(p.len[w])}`), ...(p.shape === "two" ? [`Between the walls: ${inch(p.len.across)}`] : []), `Ceiling: ${inch(p.ceil)}`, ...(p.tall ? [`${p.type === "closet" ? "Shelving" : "Built-in"} height: ${inch(topOf(p))}`] : []),
-    ...p.items.map((o) => `${KINDS[o.k][0]}: ${walls(p).length > 1 ? WALLS[o.wall].toLowerCase() + ", " : ""}${inch(o.w)} wide, ${inch(fromLeft(p, o))} from the left`), ...(p.type === "kitchen" ? [`Wall cabinets: ${p.uppers ? "yes" : "no"}`] : []), ...(p.type === "bathroom" ? [`Vanity: ${p.float ? "floating" : "on the floor"}`] : []), `Material: ${named(allWoods, p.mat)}`, `Doors and drawers: ${named(STYLES, p.style)}`];
-  const encode = (p) => btoa(JSON.stringify([2, p.type, p.shape, lens(p).map((w) => p.len[w]), p.ceil, p.tall, p.island, p.mat, p.style, (p.uppers ? 1 : 0) + (p.float ? 2 : 0), p.items.map((o) => [o.k, walls(p).indexOf(o.wall), o.s, o.w]), p.start || ""])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    ...p.items.map((o) => `${KINDS[o.k][0]}: ${walls(p).length > 1 ? WALLS[o.wall].toLowerCase() + ", " : ""}${inch(o.w)} wide, ${inch(fromLeft(p, o))} from the left`), ...(p.type === "bathroom" ? [`Vanity: ${p.float ? "floating" : "on the floor"}`] : []), `Material: ${named(allWoods, p.mat)}`, `Doors and drawers: ${named(STYLES, p.style)}`];
+  const encode = (p) => btoa(JSON.stringify([3, p.type, p.shape, lens(p).map((w) => p.len[w]), p.ceil, p.tall, p.island, p.mat, p.style, (p.uppers ? 1 : 0) + (p.float ? 2 : 0), p.items.map((o) => [o.k, walls(p).indexOf(o.wall), o.s, o.w]), p.start || ""])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   function decode(code) {   // anything can be in a link, so every value is checked
     try {
       let a = JSON.parse(atob(String(code).replace(/-/g, "+").replace(/_/g, "/"))); if (Object.hasOwn(SHAPES, a[0])) a = [2, "kitchen", a[0], a[0] === "two" ? [...a[1], a[3] ? 168 : 100] : a[1], a[2] || 96, 0, a[3], a[4], a[5], a[6], a[7], a[0]];   // links from the first version
-      const [v, type, shape, len, ceil, tall, island, mat, style, bits, items, start] = a, num = (x, lo, hi) => { if (typeof x !== "number" || !(x >= lo && x <= hi)) throw 0; return x; }; if (v !== 2 || !Object.hasOwn(TYPES, type) || !Object.hasOwn(SHAPES, shape)) return null;
+      const [v, type, shape, len, ceil, tall, island, mat, style, bits, items, start] = a, num = (x, lo, hi) => { if (typeof x !== "number" || !(x >= lo && x <= hi)) throw 0; return x; }; if ((v !== 2 && v !== 3) || !Object.hasOwn(TYPES, type) || !Object.hasOwn(SHAPES, shape)) return null;
       const Y = TYPES[type], p = { type, shape, start: String(start || ""), len: {}, ceil: num(ceil, 72, 180), tall: Y.tall ? num(tall, 30, 180) : 0, island: (Y.islands || []).includes(island) ? island : 0, mat: allWoods.some((x) => x[0] === mat) ? mat : "", style: STYLES.some((x) => x[0] === style) ? style : "", uppers: !!(bits & 1), float: !!(bits & 2), items: [] };
       lens(p).forEach((w, i) => { p.len[w] = num(len[i], 24, 480); });
-      for (const [k, w, s, wide] of items.slice(0, 30)) if (kindsOf(p).includes(k) && walls(p)[w] && num(s, 0, 480) + num(wide, 6, 240) <= p.len[walls(p)[w]] + 1) p.items.push({ k, wall: walls(p)[w], s, w: wide });
+      for (const [k, w, s, wide] of items.slice(0, 60)) if (kindsOf(p).includes(k) && walls(p)[w] && num(s, 0, 480) + num(wide, 6, 240) <= p.len[walls(p)[w]] + 1) p.items.push({ k, wall: walls(p)[w], s, w: wide });
+      if (v === 2 && type === "kitchen") { const up = p.items.length; fill(p); if (!p.uppers) p.items = p.items.filter((o, i) => i < up || o.k !== "upper"); }   // older links left the cabinets out, because they were filled in by themselves
       return p;
     } catch { return null; }
   }
@@ -210,8 +212,8 @@
   const opts = (list, v) => list.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("");
   function tray() {
     const o = plan.items[sel], nm = o && KINDS[o.k][0];
-    return `${o ? `<div class="pl-sel"><b>${nm}</b><div><button type="button" data-p="back" aria-label="Move ${nm} left">‹</button><button type="button" data-p="on" aria-label="Move ${nm} right">›</button></div><label>Width<input id="pl-w" autocomplete="off" value="${esc(Tools.typed(o.w))}"></label><label>From left<input id="pl-s" autocomplete="off" value="${esc(Tools.typed(fromLeft(plan, o)))}"></label>${walls(plan).length > 1 ? `<button type="button" class="pl-text" data-p="wall">Other wall</button>` : ""}<button type="button" class="pl-text" data-p="drop">Remove</button></div>` : `<p class="pl-tip">Drag things to where they go, or tap one to type its exact size.</p>`}
-      <div class="pl-adds"><span>Add</span>${kindsOf(plan).filter((k) => plan.items.filter((x) => x.k === k).length < (MAX[k] || 9)).map((k) => `<button type="button" class="chip" data-add="${k}">${KINDS[k][0]}</button>`).join("")}</div><p class="pl-msg" role="status">${esc(msg)}</p>`;
+    return `${o ? `<div class="pl-sel"><b>${nm}</b><div><button type="button" data-p="back" aria-label="Move ${nm} left">‹</button><button type="button" data-p="on" aria-label="Move ${nm} right">›</button></div><label>Width<input data-f="w" autocomplete="off" value="${esc(Tools.typed(o.w))}"></label><label>From left<input data-f="s" autocomplete="off" value="${esc(Tools.typed(fromLeft(plan, o)))}"></label>${walls(plan).length > 1 ? `<button type="button" class="pl-text" data-p="wall">Other wall</button>` : ""}<button type="button" class="pl-text" data-p="drop">Remove</button></div>` : `<p class="pl-tip">${plan.type === "kitchen" && !plan.items.some((x) => ["base", "drawers", "upper"].includes(x.k)) ? "Now add the cabinets you want." : "Tap a piece to move it, type its exact size or remove it."}</p>`}
+      <div class="pl-adds"><span>Add</span>${kindsOf(plan).filter((k) => plan.items.filter((x) => x.k === k).length < (MAX[k] || 30)).map((k) => `<button type="button" class="chip" data-add="${k}">${KINDS[k][0]}</button>`).join("")}${plan.type === "kitchen" ? `<button type="button" class="chip pl-fill" data-p="fill">Fill the empty space</button>` : ""}${plan.items.length ? `<button type="button" class="pl-text" data-p="empty">Clear all</button>` : ""}</div><p class="pl-msg" role="status">${esc(msg)}</p>`;
   }
   const look = () => `<img src="${Catalog.photo(Y0(plan).pic, { style: plan.style || "shaker", n: "2", mat: plan.mat || "paint" })}" alt="Example of this look" width="600" height="475">`;
   const field = (k, label, v) => `<label class="pl-len">${label}<input autocomplete="off" data-len="${k}" value="${esc(Tools.typed(v))}"></label>`;
@@ -220,18 +222,21 @@
     const v = planView(plan, sel, true), s = root.querySelector("#pl-plan"), f = document.activeElement?.closest?.(".pl-item[data-n]")?.dataset.n;
     s.setAttribute("viewBox", v.vb.map((n) => +n.toFixed(1)).join(" ")); s.innerHTML = v.svg;
     if (held) { held.setAttribute("opacity", 0); held.setAttribute("pointer-events", "none"); held.removeAttribute("data-n"); held.removeAttribute("tabindex"); held.setAttribute("aria-hidden", "true"); s.append(held); }   // the piece a finger is on has to stay in the page, or the phone stops reporting the finger
-    root.querySelector("#pl-tray").innerHTML = tray(); root.querySelector("#pl-fronts").innerHTML = frontsHtml(plan); three?.update(plan); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
+    for (const x of root.querySelectorAll(".pl-tray")) x.innerHTML = tray(); root.querySelector("#pl-fronts").innerHTML = frontsHtml(plan); three?.update(plan, sel); if (f !== undefined) s.querySelector(`[data-n="${f}"]`)?.focus({ preventScroll: true }); keep();
   }
   function page() {
     const Y = Y0(plan), ready = plan.type === "built-in", shapes = ready ? Object.entries(READY).map(([k, [n, pic]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.start}"><img src="${Catalog.photo(pic, { style: "shaker", mat: "whiteoak" })}" alt="" width="600" height="475"><span>${n}</span></button>`) : Object.entries(SHAPES).map(([k, [n]]) => `<button type="button" data-shape="${k}" aria-pressed="${k === plan.shape}">${icon(k)}<span>${n}</span></button>`);
     root.innerHTML = `<div class="page wrap plan"><div class="crumbs"><a href="#quote">Get a quote</a> / <a href="#quote-${plan.type}">${Y.name}</a> / <span>Plan your ${Y.word}</span></div><h1>Plan your ${Y.word}</h1><p class="desc">Sizes are in inches, like 96 or 96 1/2. Close is fine. We measure everything before we build.</p>
       <div class="pl"><div class="pl-a"><h2>${ready ? "Start with" : "Shape"}</h2><div class="pl-shapes${ready ? " pics" : ""}">${shapes.join("")}</div>
           <h2>Size in inches</h2><div class="pl-lens">${sizes()}${Y.islands ? `<label class="pl-len">Island<select data-o="island">${opts(Y.islands.map((n) => [n, n ? inch(n) + " long" : "None"]), plan.island)}</select></label>` : ""}</div></div>
-        <div class="pl-b"><h2>Layout</h2><svg id="pl-plan" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="group" aria-label="${Y.name} from above"></svg><div id="pl-tray"></div></div>
-        <div class="pl-c"><h2>Look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${Y.woods.map(([k, n]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${n}</span></label>`).join("")}</div><label>Door and drawer style<select data-o="style">${opts(STYLES, plan.style)}</select></label>${plan.type === "kitchen" ? `<label>Cabinets on the wall<select data-o="uppers">${opts([[1, "Yes"], [0, "No"]], plan.uppers ? 1 : 0)}</select></label>` : ""}${plan.type === "bathroom" ? `<label>Vanity<select data-o="float">${opts([[0, "On the floor"], [1, "Floating"]], plan.float ? 1 : 0)}</select></label>` : ""}</div></div></div></div>
-      <h2>How it could look</h2><p class="desc">Drag the picture to turn it. We work out the exact cabinets with you.</p><div class="v3" id="pl-3d"></div><div class="pl-fronts" id="pl-fronts"></div>
+        <div class="pl-b"><h2>Layout</h2><svg id="pl-plan" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="group" aria-label="${Y.name} from above"></svg><div class="pl-tray"></div></div>
+        <div class="pl-c"><h2>Look</h2><div class="pl-look"><div id="pl-pic">${look()}</div><div><div class="woods">${Y.woods.map(([k, n]) => `<label><input type="radio" name="pl-mat" data-o="mat" value="${k}" ${plan.mat === k ? "checked" : ""}><i ${k ? `style="background:${Catalog.COLORS[k]}"` : 'class="ask-me"'}>${k ? "" : "?"}</i><span>${n}</span></label>`).join("")}</div><label>Door and drawer style<select data-o="style">${opts(STYLES, plan.style)}</select></label>${plan.type === "bathroom" ? `<label>Vanity<select data-o="float">${opts([[0, "On the floor"], [1, "Floating"]], plan.float ? 1 : 0)}</select></label>` : ""}</div></div></div></div>
+      <h2>3D view</h2><p class="desc">Tap a cabinet, then drag it to move it. Drag anywhere else to turn the room.</p><div class="v3" id="pl-3d"></div><div class="pl-tray under3d"></div><h2 class="pl-h">Front views</h2><div class="pl-fronts" id="pl-fronts"></div>
       <div class="pl-done"><button type="button" class="btn" data-p="use">Use this plan in my quote request</button><button type="button" class="pl-text" data-p="reset">Start over</button></div></div>`;
-    const old = three?.kitchen, box = root.querySelector("#pl-3d"); three = null; draw(); old?.dispose(); view3d(box, plan).then((v) => { if (v && box.isConnected) { three = v; v.update(plan); } });
+    const old = three?.kitchen, box = root.querySelector("#pl-3d"); three = null; draw(); old?.dispose(); view3d(box, plan, {   // what a tap or a drag in the 3D view does
+      pick(n) { sel = n; msg = ""; draw(); }, size: (n) => plan.items[n],
+      move(n, w, want) { const o = plan.items[n]; if (!o) return; const s = snap(plan, o, w, want); if (s !== null && (w !== o.wall || s !== o.s)) { o.wall = w; o.s = s; draw(); } },
+    }).then((v) => { if (v && box.isConnected) { three = v; v.update(plan, sel); } });
   }
   function nudge(d) {   // steps along the wall, and jumps over whatever is in the way
     const o = plan.items[sel]; if (!o) return; const s = spot(plan, o, o.wall, o.s + d);
@@ -245,21 +250,27 @@
   addEventListener("pointerup", stop); addEventListener("pointercancel", stop);
   addEventListener("pointermove", (e) => {
     if (!drag || !root?.isConnected) return; const [x, y] = at(e), o = drag.o, far = { back: y, left: x, right: plan.len.back - x, front: depth(plan) - y };
-    const near = walls(plan).slice().sort((a, b) => Math.abs(far[a]) - Math.abs(far[b]))[0], w = Math.abs(far[near]) + 10 < Math.abs(far[o.wall]) ? near : o.wall, off = w === drag.wall ? drag.off : o.w / 2, s = spot(plan, o, w, Math.round((w === "back" || w === "front" ? x : y) - off));
+    const near = walls(plan).slice().sort((a, b) => Math.abs(far[a]) - Math.abs(far[b]))[0], w = Math.abs(far[near]) + 10 < Math.abs(far[o.wall]) ? near : o.wall, off = w === drag.wall ? drag.off : o.w / 2, s = snap(plan, o, w, (w === "back" || w === "front" ? x : y) - off);
     if (s !== null && (w !== o.wall || s !== o.s)) { o.wall = w; o.s = s; draw(); }
   });
   function wire() {
     root.addEventListener("pointerdown", (e) => { const g = e.target.closest(".pl-item"); if (!g || e.button) return; e.preventDefault(); document.activeElement?.blur?.(); sel = +g.dataset.n; msg = ""; held = g; try { root.querySelector("#pl-plan").setPointerCapture(e.pointerId); } catch {} const o = plan.items[sel], [x, y] = at(e); drag = { o, off: (o.wall === "back" || o.wall === "front" ? x : y) - o.s, wall: o.wall }; draw(); });
     for (const k of ["touchstart", "touchmove"]) root.addEventListener(k, (e) => { if (drag || e.target.closest(".pl-item")) e.preventDefault(); }, { passive: false });   // the page stays still while something is dragged
     root.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && e.target.matches("input[data-len], #pl-w, #pl-s")) return e.target.blur();
+      if (e.key === "Enter" && e.target.matches("input[data-len], input[data-f]")) return e.target.blur();
       const g = e.target.closest(".pl-item"); if (!g) return; sel = +g.dataset.n; const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
       if (d) { e.preventDefault(); nudge(d); } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); plan.items.splice(sel, 1); sel = -1; draw(); } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); draw(); }
     });
     root.addEventListener("click", (e) => {
-      const b = e.target.closest("button"); if (!b) return; const a = b.dataset.p, o = plan.items[sel], again = (k) => root.querySelector(`[data-p="${k}"]`)?.focus();
-      if (b.dataset.shape) { const n = starter(plan.type, b.dataset.shape); for (const k of ["ceil", "tall", "island", "mat", "style", "uppers", "float"]) n[k] = plan[k]; saved[plan.type].plan = plan = n; roomForIsland(); sel = -1; msg = ""; const y = scrollY; page(); scrollTo(0, y); root.querySelector(`[data-shape="${b.dataset.shape}"]`).focus({ preventScroll: true }); }
-      if (b.dataset.add) { const k = b.dataset.add, used = (w) => plan.items.filter((i) => i.wall === w && level(i) & KINDS[k][3]).reduce((n, i) => n + i.w, 0) - plan.len[w], w = walls(plan).slice().sort((x, y) => used(x) - used(y))[0]; let ok = false; for (const wide of [KINDS[k][1], KINDS[k][1] * .75, KINDS[k][1] * .5].map(Math.round)) if (!ok && add(plan, k, w, plan.len[w] / 2, wide)) ok = true; if (ok) { sel = plan.items.length - 1; msg = ""; } else msg = `There's no room left for ${KINDS[k][0].toLowerCase()}. Move, narrow or remove something first.`; draw(); }
+      const b = e.target.closest("button"); if (!b) return; const a = b.dataset.p, o = plan.items[sel], boxes = [...root.querySelectorAll(".pl-tray")], which = Math.max(0, boxes.indexOf(b.closest(".pl-tray"))), again = (k) => boxes[which].querySelector(`[data-p="${k}"]`)?.focus({ preventScroll: true });
+      if (b.dataset.shape) { const n = starter(plan.type, b.dataset.shape); for (const k of ["ceil", "tall", "island", "mat", "style", "float"]) n[k] = plan[k]; saved[plan.type].plan = plan = n; roomForIsland(); sel = -1; msg = ""; const y = scrollY; page(); scrollTo(0, y); root.querySelector(`[data-shape="${b.dataset.shape}"]`).focus({ preventScroll: true }); }
+      if (b.dataset.add) {   // goes into the first open stretch that fits, against its neighbor. Windows and doors go in the middle
+        const k = b.dataset.add, full = KINDS[k][1], mid = k === "window" || k === "door"; let ok = false;
+        for (const wide of [full, full * .75, full * .5].map(Math.round)) { if (ok) break; const it = { k, w: wide }, open = walls(plan).flatMap((w) => free(plan, it, w).filter(([, n]) => n >= wide - .01).map(([s, n]) => [w, s, n])).sort((x, y) => (mid ? y[2] - x[2] : 0))[0]; if (open) { const [w, s, n] = open; ok = place(plan, it, w, mid ? s + (n - wide) / 2 : s); } }
+        if (ok) { sel = plan.items.length - 1; msg = ""; } else msg = `There's no room left for ${/^[aeiou]/i.test(KINDS[k][0]) ? "an" : "a"} ${KINDS[k][0].toLowerCase()}. Move, narrow or remove something first.`; draw(); boxes[which].querySelector(`[data-add="${k}"]`)?.focus({ preventScroll: true });
+      }
+      if (a === "empty") { plan.items = []; sel = -1; msg = ""; draw(); boxes[which].querySelector("[data-add]")?.focus({ preventScroll: true }); }
+      if (a === "fill") { const n = fill(plan); sel = -1; msg = n ? "" : "There's no empty space left to fill."; draw(); again("fill"); }
       if (a === "back" || a === "on") { nudge((a === "on" ? 1 : -1) * (flip(o) ? -1 : 1)); again(a); }
       if (a === "wall") { const all = walls(plan), i0 = all.indexOf(o.wall); let ok = false; for (let i = 1; i < all.length && !ok; i++) { const w = all[(i0 + i) % all.length], s = spot(plan, o, w, plan.len[w] / 2 - o.w / 2); if (s !== null) { o.wall = w; o.s = s; ok = true; } } msg = ok ? "" : "It doesn't fit on another wall."; draw(); again("wall"); }
       if (a === "drop") { plan.items.splice(sel, 1); sel = -1; msg = ""; draw(); }
@@ -268,14 +279,14 @@
     });
     root.addEventListener("input", (e) => {
       const el = e.target, k = el.dataset.o;
-      if (el.dataset.len) { const [ok, , m] = check(el); el.setAttribute("aria-invalid", !ok); root.querySelector(".pl-msg").textContent = ok ? "" : m; }
-      if (k) { plan[k] = k === "island" ? +el.value : k === "uppers" || k === "float" ? el.value === "1" : el.value; if (k === "island") { roomForIsland(); const x = root.querySelector('[data-len="across"]'); if (x) x.value = Tools.typed(plan.len.across); } if (k === "mat" || k === "style") root.querySelector("#pl-pic").innerHTML = look(); msg = ""; draw(); }
+      if (el.dataset.len) { const [ok, , m] = check(el); el.setAttribute("aria-invalid", !ok); for (const x of root.querySelectorAll(".pl-msg")) x.textContent = ok ? "" : m; }
+      if (k) { plan[k] = k === "island" ? +el.value : k === "float" ? el.value === "1" : el.value; if (k === "island") { roomForIsland(); const x = root.querySelector('[data-len="across"]'); if (x) x.value = Tools.typed(plan.len.across); } if (k === "mat" || k === "style") root.querySelector("#pl-pic").innerHTML = look(); msg = ""; draw(); }
     });
     root.addEventListener("change", (e) => {   // on change, so typing 120 doesn't pass through 12
       const el = e.target, k = el.dataset.len;
       if (k) { const [ok, n] = check(el); if (!ok) return; if (k === "ceil" || k === "tall") plan[k] = n; else plan.len[k] = n; const lost = settle(plan); sel = -1; msg = lost.length ? `Taken out because it no longer fits: ${lost.join(", ").toLowerCase()}.` : ""; draw(); }
-      if (el.id !== "pl-w" && el.id !== "pl-s") return; const o = plan.items[sel]; if (!o) return; const n = eighth(Tools.inches(el.value)), left = fromLeft(plan, o);
-      if (el.id === "pl-w") { if (!(n >= 6 && n <= 240)) msg = "Type a width from 6 to 240 inches."; else { const old = o.w; o.w = n; const s = spot(plan, o, o.wall, flip(o) ? plan.len[o.wall] - left - n : left); if (s === null) { o.w = old; msg = "There isn't room for that width on this wall."; } else { o.s = s; msg = ""; } } }
+      if (!el.dataset.f) return; const o = plan.items[sel]; if (!o) return; const n = eighth(Tools.inches(el.value)), left = fromLeft(plan, o);
+      if (el.dataset.f === "w") { if (!(n >= 6 && n <= 240)) msg = "Type a width from 6 to 240 inches."; else { const old = o.w; o.w = n; const s = spot(plan, o, o.wall, flip(o) ? plan.len[o.wall] - left - n : left); if (s === null) { o.w = old; msg = "There isn't room for that width on this wall."; } else { o.s = s; msg = ""; } } }
       else if (!(n >= 0)) msg = "Type the distance in inches."; else { const want = flip(o) ? plan.len[o.wall] - n - o.w : n, s = spot(plan, o, o.wall, want); if (s !== null) o.s = s; msg = s === null || Math.abs(s - want) > .06 ? "That spot is taken, so it went to the closest open one." : ""; }
       draw();
     });
@@ -288,6 +299,6 @@
         : `<div class="full pl-box"><div>${type === "built-in" ? `<img src="${Catalog.photo("bookcase", { mat: "whiteoak" })}" alt="" width="600" height="475">` : icon(Y.first)}</div><div><b>Want to plan your ${Y.word} first?</b><p>${Y.offer} It's optional.</p><a class="btn line" href="#quote-plan-${type}">Plan my ${Y.word}</a></div></div>`;
     },
     attached: (type) => { const s = Object.hasOwn(TYPES, type) && load(type); return s && s.using ? s.plan : null; }, remove(type) { load(type).using = false; keep(type); }, sent() { for (const k in TYPES) { delete saved[k]; try { sessionStorage.removeItem("cm-plan-" + k); } catch {} } },
-    words, encode, decode, cabinets, planSvg, picture, view3d, islandAt, starter, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
+    words, encode, decode, cabinets, planSvg, picture, view3d, islandAt, starter, fill, name: (p) => Y0(p).name, word: (p) => Y0(p).word, room: (p) => ({ D: depth(p), walls: walls(p), top: topOf(p) }),
   };
 })();

@@ -121,18 +121,39 @@ class Kitchen {
     })[o.k]?.();
   }
   lit(p, o) { return p.items.some((q) => q.k === "window" && q.wall === o.wall && q.s < o.s + o.w && q.s + q.w > o.s); }   // no mirror in front of a window
+  sign(p) { return JSON.stringify([p.type, p.shape, p.len, p.ceil, p.tall, p.island, p.mat, p.style, p.float, p.items.map((o) => [o.k, o.w, o.wall])]); }
+  follow(p) {   // when pieces only slid along their wall, slide them here too instead of building the room again
+    if (!this.made || this.made !== this.sign(p)) { this.show(p); return; } this.plan = p; p.items.forEach((o, n) => { const q = this.parts[n]; if (q) for (const g of q.groups) g.position.x = q.X(o) - q.x; });
+  }
+  mark(n) {   // a frame around the picked piece
+    if (this.frame) { this.scene.remove(this.frame); this.frame.traverse((o) => o.geometry?.dispose()); this.frame = null; } this.picked = n; const q = this.parts[n]; if (!q) return;
+    this.scene.updateMatrixWorld(true); const b = new T.Box3(); for (const g of q.groups) if (g.children.length && g.parent.visible) b.expandByObject(g); if (b.isEmpty()) return; b.expandByScalar(.7); const size = b.getSize(new T.Vector3()), box = new T.BoxGeometry(size.x, size.y, size.z), g = this.frame = new T.Group();
+    g.add(new T.Mesh(box, this.m.glow ||= new T.MeshBasicMaterial({ color: "#e09a35", transparent: true, opacity: .16, depthWrite: false })), new T.LineSegments(new T.EdgesGeometry(box), this.m.edge ||= new T.LineBasicMaterial({ color: "#d07d10" }))); b.getCenter(g.position); this.scene.add(g);
+  }
+  aim(e) { const r = this.renderer.domElement.getBoundingClientRect(), c = this.ray ||= new T.Raycaster(); c.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.cam); return c; }
+  hit(e) {   // which piece is under the finger, and where it was touched
+    for (const h of this.aim(e).intersectObject(this.room, true)) { let o = h.object, n = -1, seen = true; while (o) { if (!o.visible) seen = false; if (o.userData.n !== undefined) n = o.userData.n; o = o.parent; } if (seen) return { n, point: h.point }; } return { n: -1 };
+  }
+  out(w, v) { const L = this.plan.len.back, D = this.box3[2]; return w === "back" ? v.z : w === "front" ? D - v.z : w === "left" ? v.x : L - v.x; }   // distance from a wall
+  along(e, w, off) {   // the place along a wall that the finger points at
+    const { origin: o, direction: d } = this.aim(e).ray, side = w === "left" || w === "right", L = this.plan.len.back, D = this.box3[2], at = w === "back" ? off : w === "front" ? D - off : w === "left" ? off : L - off, t = side ? (at - o.x) / d.x : (at - o.z) / d.z; if (!(t > 0)) return null;
+    return { s: side ? o.z + d.z * t : o.x + d.x * t, y: o.y + d.y * t };
+  }
   show(p) {
     if (this.room) { this.scene.remove(this.room); this.room.traverse((o) => o.geometry?.dispose()); }
     const P = window.Planner, room = this.room = new T.Group(), { D, walls } = P.room(p), L = p.len.back, H = p.ceil, top = P.room(p).top, bath = p.type === "bathroom"; rnd.reset(); this.now = this.wood(p.mat || "paint"); this.inner = this.panels[p.mat] ||= (() => { const m = this.now.clone(); m.color.multiplyScalar(.9); return m; })();   // set back a little, so a touch darker
-    this.style = p.style || "shaker"; this.walls = [];
+    this.style = p.style || "shaker"; this.walls = []; this.parts = []; this.made = this.sign(p); this.plan = p;
     this.box(room, -6, -1, -6, L + 12, 1, D + 6, bath ? this.m.tilefloor : this.m.floor); const cabs = p.type === "kitchen" ? P.cabinets(p) : [];
     for (const w of walls) {
       const len = p.len[w], flip = w === "left" || w === "front", low = new T.Group(), high = new T.Group();
       for (const g of [low, high]) { if (w === "right") { g.rotation.y = -Math.PI / 2; g.position.set(L, 0, 0); } if (w === "left") { g.rotation.y = Math.PI / 2; g.position.set(0, 0, len); } if (w === "front") { g.rotation.y = Math.PI; g.position.set(len, 0, D); } room.add(g); }
       const X = (o) => (flip ? len - o.s - o.w : o.s); this.box(high, w === "back" ? -5 : 0, 0, -5, len + (w === "back" ? 10 : 0), H, 5, this.m.wall);
-      for (const c of cabs.filter((q) => q.wall === w)) { this.cabinet(low, high, c, X(c)); if (c.d === 24 && c.h < 40) this.box(high, X(c), 36, 0, c.w, 18, .25, this.m.tile); }
-      for (const o of p.items.filter((q) => q.wall === w)) { this.item(low, high, o, X(o), H); this.piece(low, high, o, X(o), H, top, p); if (o.k === "stove" || o.k === "dish") this.box(high, X(o), 36, 0, o.w, o.k === "stove" ? 24 : 18, .25, this.m.tile); }
-      const n = { back: [0, 1], left: [1, 0], right: [-1, 0], front: [0, -1] }[w], at = { back: [0, 0], left: [0, 0], right: [L, 0], front: [0, D] }[w]; this.walls.push({ high, n, at });
+      p.items.forEach((o, n) => {
+        if (o.wall !== w) return; const a = new T.Group(), b = new T.Group(), x = X(o); a.userData.n = b.userData.n = n; low.add(a); high.add(b); this.parts[n] = { groups: [a, b], x, X };
+        for (const c of cabs) if (c.i === n) this.cabinet(a, b, c, x); this.item(a, b, o, x, H); this.piece(a, b, o, x, H, top, p);
+        if (["base", "drawers", "sink", "stove", "dish"].includes(o.k)) this.box(b, x, 36, 0, o.w, o.k === "stove" ? 24 : 18, .25, this.m.tile);
+      });
+      const n = { back: [0, 1], left: [1, 0], right: [-1, 0], front: [0, -1] }[w], at = { back: [0, 0], left: [0, 0], right: [L, 0], front: [0, D] }[w]; this.walls.push({ w, len, high, n, at });
     }
     if (p.island) {
       const [x, y] = P.islandAt(p), g = new T.Group(), w = p.island, m = this.now, closet = p.type === "closet", d = closet ? 30 : 36, n = Math.max(1, Math.round(w / 26)); g.position.set(x, 0, y);
@@ -155,24 +176,36 @@ class Kitchen {
   dispose() { if (this.gone) return; this.gone = true; this.renderer.dispose(); this.renderer.forceContextLoss?.(); }
 }
 
-export function viewer(el, plan) {   // turns with a drag, zooms with two fingers or the buttons
+export function viewer(el, plan, hooks) {   // turns with a drag, zooms with two fingers or the buttons. With hooks, a tap picks a piece and a drag moves the picked one
   const k = new Kitchen(600, 400), cv = k.renderer.domElement; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Your plan in 3D"); cv.tabIndex = 0;
   el.innerHTML = `<div class="v3-bar"><button type="button" data-v="in" aria-label="Closer">+</button><button type="button" data-v="out" aria-label="Farther">-</button><button type="button" data-v="reset">Reset view</button></div>`; el.prepend(cv);
   let queued = 0; const ask = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (el.isConnected && !k.gone) k.draw(); else end(); }); };
   const fit = () => { const w = el.clientWidth; if (w) { k.size(w, Math.round(w * (w < 560 ? .8 : .56))); ask(); } }, eye = new ResizeObserver(() => (el.isConnected ? fit() : end())), end = () => { eye.disconnect(); k.dispose(); };
   const zoom = (f) => { k.zoom = Math.min(1.5, Math.max(.35, k.zoom * f)); ask(); }, tilt = (v) => { k.tilt = Math.min(1.45, Math.max(.05, v)); };
-  const on = new Map(); let gap = 0;
-  cv.addEventListener("pointerdown", (e) => { on.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} gap = 0; });
-  cv.addEventListener("pointermove", (e) => {
-    const a = on.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; on.set(e.pointerId, [e.clientX, e.clientY]);
-    if (on.size === 2) { const [p, q] = [...on.values()], g = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(gap / g); gap = g; return; }
-    k.turn -= dx * .008; tilt(k.tilt + dy * .006); ask();
+  const on = new Map(); let gap = 0, drag = null, from = null, went = 0;
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.button) return; on.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} gap = 0; went = 0; if (!hooks || on.size > 1) { drag = null; from = null; return; }
+    from = k.hit(e); if (from.n >= 0 && from.n === k.picked) { const o = hooks.size(from.n), off = k.out(o.wall, from.point), a = k.along(e, o.wall, off); if (a) drag = { n: from.n, off, wall: o.wall, grip: a.s - o.s }; }
   });
-  for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, (e) => { on.delete(e.pointerId); gap = 0; });
+  cv.addEventListener("pointermove", (e) => {
+    const a = on.get(e.pointerId); if (!a) { if (hooks && e.pointerType === "mouse") cv.style.cursor = k.hit(e).n >= 0 ? "pointer" : ""; return; } const dx = e.clientX - a[0], dy = e.clientY - a[1]; on.set(e.pointerId, [e.clientX, e.clientY]); went += Math.abs(dx) + Math.abs(dy);
+    if (on.size === 2) { const [p, q] = [...on.values()], g = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(gap / g); gap = g; return; }
+    if (drag) {
+      if (went < 5) return; const o = hooks.size(drag.n); if (!o) return; let q = k.along(e, o.wall, drag.off), w = o.wall; const len = k.plan.len[w];
+      if (!q || q.s < -4 || q.s > len + 4) for (const x of k.walls) if (x.w !== w && x.high.visible) { const h = k.along(e, x.w, drag.off); if (h && h.s >= 0 && h.s <= x.len && h.y > -12 && h.y < k.box3[1]) { q = h; w = x.w; break; } }   // around the corner to another wall
+      if (q) hooks.move(drag.n, w, q.s - (w === drag.wall ? drag.grip : o.w / 2)); return;
+    }
+    if (went < 5) return; k.turn -= dx * .008; tilt(k.tilt + dy * .006); ask();
+  });
+  if (hooks) cv.addEventListener("touchstart", (e) => { if (e.touches.length > 1) return; const n = k.hit(e.touches[0]).n; if (n >= 0 && n === k.picked) e.preventDefault(); }, { passive: false });   // the page stays still while the picked piece is dragged
+  for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, (e) => {
+    if (!on.delete(e.pointerId)) return; gap = 0; const moved = drag && went >= 5; if (moved) { k.made = ""; k.follow(k.plan); k.mark(k.picked); ask(); } else if (hooks && from && t === "pointerup" && went < 8 && from.n !== k.picked) hooks.pick(from.n); drag = null; from = null;
+  });
   cv.addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY > 0 ? 1.08 : .93); } }, { passive: false });
   cv.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (d) { e.preventDefault(); k.turn += d[0]; tilt(k.tilt + d[1]); ask(); } if (e.key === "+" || e.key === "=") zoom(.88); if (e.key === "-") zoom(1.14); });
   el.querySelector(".v3-bar").onclick = (e) => { const a = e.target.dataset.v; if (a === "in") zoom(.86); if (a === "out") zoom(1.16); if (a === "reset") { k.reset(); ask(); } };
-  k.show(plan); fit(); eye.observe(el); return { update: (p) => { k.show(p); ask(); }, kitchen: k };
+  k.show(plan); fit(); eye.observe(el); let next = null; const update = (p, n = -1) => { const first = !next; next = [p, n]; if (first) requestAnimationFrame(() => { const [q, m] = next; next = null; if (k.gone) return; k.follow(q); k.draw(); k.mark(m); k.draw(); }); };   // at most once per frame
+  return { update, kitchen: k };
 }
 export function still(plan, w = 1300, h = 800) {   // one picture, for the email
   const k = new Kitchen(w, h); k.renderer.setPixelRatio(1); k.renderer.setSize(w, h, false); k.show(plan); k.draw(); const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(k.renderer.domElement, 0, 0); k.dispose(); return c;
