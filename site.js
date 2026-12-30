@@ -15,10 +15,10 @@
   const STYLE = ["Door style", ["Not sure yet", "Shaker", "Flat panel", "Raised panel", "Inset", "Glass or open shelves"]];
   const FINISH = ["Finish", ["Not sure yet", "Painted", "Stained wood", "Natural wood", "Laminate"]];
   const TYPES = [
-    { k: "kitchen", name: "Kitchen", text: "Full kitchens, islands and pantries", ask: [["Room size", "e.g. 12 ft x 14 ft, 8 ft ceiling"], STYLE, FINISH, ["Countertops", ["Not sure yet", "Keeping what I have", "Need new ones too"]]] },
+    { k: "kitchen", name: "Kitchen", text: "Full kitchens, islands and pantries", ask: [["Room size", 'Inches, e.g. 144" x 168", 96" ceiling'], STYLE, FINISH, ["Countertops", ["Not sure yet", "Keeping what I have", "Need new ones too"]]] },
     { k: "bathroom", name: "Bathroom", text: "Vanities, linen cabinets and storage", ask: [["Vanity size", 'e.g. 60" wide, double sink'], STYLE, FINISH] },
-    { k: "built-in", name: "Built-in", text: "Bookcases, media walls and mudrooms", ask: [["Wall size", "Width and ceiling height"], ["What will it hold?", "Books, a TV, coats and shoes"], FINISH] },
-    { k: "closet", name: "Closet", text: "Walk-in closets and wardrobes", ask: [["Closet size", "Width, depth and height"], ["What do you need?", "Hanging, drawers, shoes, island"], FINISH] },
+    { k: "built-in", name: "Built-in", text: "Bookcases, media walls and mudrooms", ask: [["Wall size", "Width and ceiling height in inches"], ["What will it hold?", "Books, a TV, coats and shoes"], FINISH] },
+    { k: "closet", name: "Closet", text: "Walk-in closets and wardrobes", ask: [["Closet size", "Width, depth and height in inches"], ["What do you need?", "Hanging, drawers, shoes, island"], FINISH] },
     { k: "millwork", name: "Millwork and trim", text: "Wall paneling, doors, trim and mouldings", ask: [["Rooms or areas", "e.g. dining room and stairs"], ["Approximate length or area", "Rough numbers are fine"], FINISH] },
     { k: "commercial", name: "Commercial", text: "Reception desks, bars, shops and offices", ask: [["Business name", ""], ["Do you have plans?", ["Not yet", "Yes, architect's drawings", "Yes, a sketch"]], ["Size", "Approximate is fine"]] },
     { k: "other", name: "Something else", text: "Furniture, a repair or an idea of your own", ask: [["Approximate size", "Rough numbers are fine"], FINISH] },

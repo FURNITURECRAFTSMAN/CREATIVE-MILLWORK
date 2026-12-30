@@ -115,7 +115,7 @@
   const sizeNote = (k) => (badSize(now, k) ? "Type it like 30 1/2" : inches(now[k]) >= 48 ? feet(inches(now[k])) : "");
   function pick(it, n) {
     now = { ...it }; at = n; const p = product(it.p), dlg = root.querySelector("dialog");
-    const size = ([k, name]) => `<label>${name}<input data-s="${k}" autocomplete="off" ${/^\d*$/.test(now[k]) ? 'inputmode="text"' : ""} placeholder="Inches" value="${esc(now[k])}"><small data-h="${k}">${sizeNote(k)}</small></label>`;
+    const size = ([k, name]) => `<label>${name}<span class="unit" data-unit="in"><input data-s="${k}" aria-label="${name}, in inches" autocomplete="off" ${/^\d*$/.test(now[k]) ? 'inputmode="text"' : ""} placeholder="0" value="${esc(now[k])}"></span><small data-h="${k}">${sizeNote(k)}</small></label>`;
     dlg.innerHTML = `<form class="pick-in" novalidate><button type="button" class="pick-x" data-do="close" aria-label="Close">×</button><div class="pick-pic"><div id="pick-pic">${picture(now)}</div>${p ? `<figure class="to-size"><div id="pick-sketch">${sketch(now)}</div><figcaption>Your size</figcaption></figure>` : ""}</div><div class="pick-form"><h2 id="pick-name">${p ? esc(nameOf(it)) : "Something else"}</h2>
       ${p ? `<div class="pick-sizes">${SIZES[p.how].map(size).join("")}</div><p class="pick-tip">Sizes in inches.</p>
       <fieldset><legend>Material</legend><div class="woods">${MATERIALS.map(([k, m]) => `<label><input type="radio" name="mat" data-s="mat" value="${k}" ${now.mat === k ? "checked" : ""}><i style="background:${COLORS[k]}"></i><span>${m}</span></label>`).join("")}</div></fieldset>
