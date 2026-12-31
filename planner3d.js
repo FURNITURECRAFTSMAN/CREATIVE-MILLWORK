@@ -16,10 +16,10 @@ class Kitchen {
     const pm = new T.PMREMGenerator(r), use = (rt) => { this.scene.environment = rt.texture; }; use(pm.fromScene(new T.RoomEnvironment(), .04)); this.waits.push(new T.EXRLoader().setDataType(T.FloatType).loadAsync(file("room.exr")).then((x) => { if (this.gone) return; const d = x.image.data; for (let i = 0; i < d.length; i += 4) { const y = (d[i] + d[i + 1] + d[i + 2]) / 3, k = y > 1.5 ? 1.5 / y : 1; for (let j = 0; j < 3; j++) d[i + j] = (d[i + j] * .25 + y * .75) * k; } use(pm.fromEquirectangular(x)); this.scene.environmentRotation.y = 1.1; x.dispose(); this.loaded?.(); }).catch((e) => console.error(e)));
     const lamp = (c, n) => { const l = new T.DirectionalLight(c, 0); l.castShadow = true; l.shadow.mapSize.set(n, n); l.shadow.bias = -.0008; l.shadow.normalBias = .35; this.scene.add(l, l.target); return l; };
     this.sun = lamp("#fff6ea", 2048); this.sky = lamp("#fbfbfb", 1024); this.sun.shadow.radius = 4; this.fill = new T.HemisphereLight("#fbfaf8", "#c0ab90", 1); this.scene.add(this.fill);
-    this.m = { top: std("#ffffff", .16, 0, { uv: [60, 60] }), steel: std("#c9cbcc", .3, 1), chrome: std("#dfe2e4", .09, 1), dark: std("#15171a", .1, .1), iron: std("#1c1c1d", .6, .3), kick: std("#2b2826", .8), brass: std("#b9995f", .28, 1), wall: std("#e2ddd3", .92, 0, { uv: [40, 40], fixed: true, sharp: true }), floor: std("#d0b48c", .42, 0, { uv: [96, 96], fixed: true, sharp: true }), tile: std("#f3f2ee", .14, 0, { uv: [24, 24], fixed: true, sharp: true }), white: std("#f7f6f2", .42), ceiling: std("#f6f4ef", .95, 0, { uv: [96, 96], emissive: "#b9b5ad" }), sky: new T.MeshBasicMaterial({ color: "#dcecf5" }), shadow: std("#3a3b3d", .7), gap: std("#2c2824", .95, 0, { sharp: true }), tilefloor: std("#cfcbc3", .3, 0, { uv: [48, 48], fixed: true, sharp: true }) };
+    this.m = { top: std("#ffffff", .16, 0, { uv: [60, 60] }), steel: std("#c9cbcc", .3, 1), chrome: std("#dfe2e4", .09, 1), dark: std("#15171a", .1, .1), iron: std("#1c1c1d", .6, .3), kick: std("#2b2826", .8), brass: std("#b9995f", .28, 1), wall: std("#e2ddd3", .92, 0, { uv: [40, 40], fixed: true, sharp: true }), floor: std("#c4aa86", .36, 0, { uv: [98, 98], fixed: true, sharp: true }), tile: std("#f3f2ee", .14, 0, { uv: [24, 24], fixed: true, sharp: true }), white: std("#f7f6f2", .42), beyond: std("#e2ddd3", .95, 0, { uv: [40, 40], fixed: true, sharp: true, emissive: "#4d4a45" }), ceiling: std("#f6f4ef", .95, 0, { uv: [96, 96], emissive: "#b9b5ad" }), sky: new T.MeshBasicMaterial({ color: "#dcecf5" }), shadow: std("#3a3b3d", .7), gap: std("#2c2824", .95, 0, { sharp: true }), tilefloor: std("#cfcbc3", .3, 0, { uv: [48, 48], fixed: true, sharp: true }) };
     Object.assign(this.m, { china: std("#fbfaf7", .08), mirror: std("#e9eef0", .03, 1), glass: new T.MeshStandardMaterial({ color: "#dcebee", roughness: .03, transparent: true, opacity: .16, depthWrite: false }), cushion: std("#8d9db5", .95), stone: std("#cbc5ba", .75), cloth: ["#4d6186", "#e5dfd3", "#8a9682", "#b9805d", "#2f3b52"].map((c) => std(c, .97)), book: ["#2f4154", "#7d4334", "#d3c9b8", "#56685a", "#a9814a", "#98a4ab"].map((c) => std(c, .75)), leaf: std("#5b7048", .7), fruit: std("#e3b13a", .5), board: std("#b98a58", .55) });
-    this.photo("stone", (x) => { this.m.top.map = x; }); this.photo("floor", (x) => { this.m.floor.map = x; this.m.floor.bumpMap = x; this.m.floor.bumpScale = .5; this.m.floor.color.set("#e2e4ec"); }); this.photo("floor-tile", (x) => { this.m.tilefloor.map = x; this.m.tilefloor.color.set("#fff"); });
-    this.photo("tile", (x) => { this.m.tile.map = x; this.m.tile.color.set("#fff"); }); this.photo("tile-n", (x) => { this.m.tile.normalMap = x; }, true); this.photo("plaster", (x) => { this.m.wall.bumpMap = x; this.m.wall.bumpScale = .07; }, true); this.photo("garden", (x) => { this.m.sky.map = x; this.m.sky.color.setScalar(1.5); });
+    this.photo("stone", (x) => { this.m.top.map = x; }); this.photo("floor", (x) => { this.m.floor.map = x; this.m.floor.bumpMap = x; this.m.floor.bumpScale = .5; this.m.floor.color.set("#f4f3f2"); }); this.photo("floor-tile", (x) => { this.m.tilefloor.map = x; this.m.tilefloor.color.set("#fff"); });
+    this.photo("tile", (x) => { this.m.tile.map = x; this.m.tile.color.set("#fff"); }); this.photo("tile-n", (x) => { this.m.tile.normalMap = x; }, true); this.photo("plaster", (x) => { this.m.wall.bumpMap = x; this.m.wall.bumpScale = .07; }, true); this.photo("garden", (x) => { this.m.sky.map = x; this.m.sky.color.setScalar(2.1); });
     const c = document.createElement("canvas"); c.width = 64; c.height = 512; const g = c.getContext("2d"); for (let y = 0; y < 512; y++) { g.fillStyle = `rgba(0,0,0,1)`; const v = 150 + rnd() * 90; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 64, 1); } const brush = new T.CanvasTexture(c); brush.wrapS = brush.wrapT = T.RepeatWrapping; brush.anisotropy = 8; this.m.steel.roughnessMap = brush; this.m.steel.roughness = .42; this.m.steel.userData.uv = [12, 9]; this.m.steel.userData.up = true;
     this.woods = {}; this.turn = 0; this.tilt = 0; this.zoom = 1; this.size(width, height);
     const ok = r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float"); if (ok) this.film(r.extensions.has("EXT_color_buffer_float") && r.extensions.has("OES_texture_float_linear") ? T.FloatType : T.HalfFloatType);
@@ -39,21 +39,21 @@ class Kitchen {
   light(i) {   // i < 0 is the quick look while something moves. Otherwise it's one of the many exposures
     const a = this.turn, f = i < 0, frac = (v) => v - Math.floor(v), u = frac(.5 + (i + 1) * .7548776662), v = frac(.5 + (i + 1) * .5698402910), s = frac(.5 + (i + 1) * .6180339887), c = this.center, far = this.reach * 3;
     const aim = (l, az, el) => { l.target.position.copy(c); l.position.set(c.x + Math.sin(az) * Math.cos(el) * far, c.y + Math.sin(el) * far, c.z + Math.cos(az) * Math.cos(el) * far); };
-    aim(this.sun, a - this.side + (f ? 0 : (u - .5) * .5), .68 + (f ? 0 : (v - .5) * .4)); this.sun.intensity = 3; this.sky.intensity = f ? 0 : 2.8; this.fill.intensity = f ? 1.05 : .32; if (!f) aim(this.sky, a + (s - .5) * 6.2832, Math.asin(.05 + .95 * frac(.5 + (i + 1) * .3819660113 * 1.7)));
+    aim(this.sun, a - this.side + (f ? 0 : (u - .5) * .5), .68 + (f ? 0 : (v - .5) * .4)); this.sun.intensity = 3; this.sky.intensity = f ? 0 : 2.8; this.fill.intensity = f ? 1.05 : .32; if (!f) aim(this.sky, a + (s - .5) * 6.2832, this.above ? Math.asin(.05 + .95 * frac(.5 + (i + 1) * .6493)) : i % 5 < 2 ? 1.05 + .5 * frac(.5 + (i + 1) * .6493) : .06 + .75 * frac(.5 + (i + 1) * .6493));
     this.sky.shadow.autoUpdate = !f;
   }
   refine(ms) {   // adds exposures for a moment. True while there is more to do
     if (!this.sum || this.count >= SAMPLES || this.gone) return false; const r = this.renderer, end = performance.now() + ms, w = r.domElement.width, h = r.domElement.height;
     if (!this.count) { for (const x of [this.shot, this.first, ...this.sum]) x.setSize(w, h); this.light(-1); r.setRenderTarget(this.first); r.render(this.scene, this.cam); r.setRenderTarget(null); }
     do {
-      const i = this.count, frac = (v) => v - Math.floor(v); this.light(i); this.cam.setViewOffset(w, h, frac(i * .7548776662) - .5, frac(i * .5698402910) - .5, w, h); r.setRenderTarget(this.shot); r.render(this.scene, this.cam); r.setRenderTarget(null); this.cam.clearViewOffset();
+      const i = this.count, frac = (v) => v - Math.floor(v); this.light(i); this.cam.setViewOffset(w, h, frac(i * .7548776662) - .5, frac(i * .5698402910) - .5, w, h); const at = this.cam.position.clone(), q = i * 2.39996, A = this.above ? 0 : .55 * Math.sqrt((i + .5) / SAMPLES); this.cam.translateX(Math.cos(q) * A); this.cam.translateY(Math.sin(q) * A); this.cam.lookAt(this.center); r.setRenderTarget(this.shot); r.render(this.scene, this.cam); r.setRenderTarget(null); this.cam.position.copy(at); this.cam.lookAt(this.center); this.cam.clearViewOffset();
       this.mix.uniforms.a.value = this.sum[0].texture; this.mix.uniforms.b.value = this.shot.texture; this.mix.uniforms.k.value = 1 / (i + 1); this.pass(this.mix, this.sum[1]); this.sum.reverse(); this.count++;
     } while (this.count < SAMPLES && performance.now() < end);
     const k = Math.min(1, this.count / 28); this.show2.uniforms.a.value = this.first.texture; this.show2.uniforms.b.value = this.sum[0].texture; this.show2.uniforms.k.value = k * k * (3 - 2 * k); this.pass(this.show2, null); return this.count < SAMPLES;
   }
   size(w, h) { this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   wood(k, color) {
-    const id = FLAT[k] ? k + (color || "") : k; if (this.woods[id]) return this.woods[id]; const m = this.woods[id] = FLAT[k] ? std(color || FLAT[k], k === "paint" ? .38 : .3) : std(WOODS[k], .46, 0, { uv: [40, 80] }); if (!FLAT[k]) this.photo(k, (x) => { m.map = x; m.bumpMap = x; m.bumpScale = .35; m.color.set("#fff"); }); return m;
+    const id = FLAT[k] ? k + (color || "") : k; if (this.woods[id]) return this.woods[id]; const m = this.woods[id] = FLAT[k] ? std(color || FLAT[k], k === "paint" ? .38 : .3) : std(WOODS[k], .46, 0, { uv: [26, 60] }); if (!FLAT[k]) this.photo(k, (x) => { m.map = x; m.bumpMap = x; m.bumpScale = .35; m.color.set("#fff"); }); return m;
   }
   add(g, b, m) { const o = new T.Mesh(b, m); o.castShadow = o.receiveShadow = m !== this.m.sky && m !== this.m.glass; g.add(o); return o; }
   box(g, x, y, z, w, h, d, m, across) {   // corner, then size. Wood grain runs up, or across for drawers. Edges are eased a little, like real ones
@@ -175,7 +175,8 @@ class Kitchen {
     if (this.room) { this.scene.remove(this.room); this.room.traverse((o) => o.geometry?.dispose()); }
     const P = window.Planner, room = this.room = new T.Group(), { D, walls } = P.room(p), L = p.len.back, H = p.ceil, top = P.room(p).top, bath = p.type === "bathroom"; rnd.reset(); this.now = this.inner = this.wood(p.mat || "paint", p.color);
     this.style = p.style || "shaker"; this.walls = []; this.parts = []; this.made = this.sign(p); this.plan = p;
-    this.ground(room, L, D, bath ? this.m.tilefloor : this.m.floor); const cabs = p.type === "kitchen" ? P.cabinets(p) : [];
+    this.house(room, L, D, H, bath ? this.m.tilefloor : this.m.floor); const cabs = p.type === "kitchen" ? P.cabinets(p) : [];
+    const LOW = ["base", "drawers", "sink", "stove", "dish"], tiled = (o) => { if (!LOW.includes(o.k)) return false; let a = o.s, b = o.s + o.w; for (let i = 0; i < 12; i++) for (const q of p.items) if (q.wall === o.wall && LOW.includes(q.k) && q.s <= b + .5 && q.s + q.w >= a - .5) { a = Math.min(a, q.s); b = Math.max(b, q.s + q.w); } return b - a >= 72; };   // tile goes behind a real run of counter, not one lonely cabinet
     for (const w of walls) {
       const len = p.len[w], flip = w === "left" || w === "front", low = new T.Group(), high = new T.Group();
       for (const g of [low, high]) { if (w === "right") { g.rotation.y = -Math.PI / 2; g.position.set(L, 0, 0); } if (w === "left") { g.rotation.y = Math.PI / 2; g.position.set(0, 0, len); } if (w === "front") { g.rotation.y = Math.PI; g.position.set(len, 0, D); } room.add(g); }
@@ -183,7 +184,7 @@ class Kitchen {
       let dressed = p.type !== "kitchen"; p.items.forEach((o, n) => {
         if (o.wall !== w) return; const a = new T.Group(), b = new T.Group(), x = X(o); a.userData.n = b.userData.n = n; low.add(a); high.add(b); this.parts[n] = { groups: [a, b], x, X };
         for (const c of cabs) if (c.i === n) this.cabinet(a, b, c, x); this.item(a, b, o, x, H); this.piece(a, b, o, x, H, top, p);
-        if (["base", "drawers", "sink", "stove", "dish"].includes(o.k)) this.box(b, x, 36, 0, o.w, o.k === "stove" ? 24 : 18, .25, this.m.tile);
+        if (tiled(o)) this.box(b, x, 36, 0, o.w, o.k === "stove" ? 24 : 18, .25, this.m.tile);
         if (!dressed && (o.k === "base" || o.k === "drawers") && o.w >= 22) { dressed = true; if (w === "back") this.boards(a, x + o.w / 2 - 7, 36); else this.vase(a, x + o.w / 2, 36, 9); }
         this.melt(a); this.melt(b);
       });
@@ -195,25 +196,32 @@ class Kitchen {
       this.box(g, 1, 0, 3, w - 2, 4, d - 6, this.m.kick); this.box(g, 0, 4, .75, w, 30.5, d - 1.5, m); this.box(g, .02, 4.02, d - .85, w - .04, 30.4, .13, this.m.gap); this.box(g, -1.2, 34.5, -1.2, w + 2.4, 1.6, d + 2.4, this.m.top);
       for (let i = 0; i < n; i++) if (closet) this.drawers(g, i * w / n, 4, d - .75, w / n, [12, 10.5, 8]); else { this.drawers(g, i * w / n, 28, d - .75, w / n, [6.5]); this.doors(g, i * w / n, 4, d - .75, w / n, 24); } if (!closet) this.bowl(g, w / 2, 36.1, d / 2); this.melt(g); room.add(g);
     }
-    this.ground(room, L, D, this.m.ceiling, H);   // seen from inside, gone from above
     this.scene.add(room); this.box3 = [L, H, D]; this.center = new T.Vector3(L / 2, H * .42, D / 2); this.reach = Math.hypot(L, D, H) / 2;
     for (const l of [this.sun, this.sky]) { const s = l.shadow.camera, q = this.reach * 1.12; s.left = s.bottom = -q; s.right = s.top = q; s.near = this.reach * 1.5; s.far = this.reach * 4.6; s.updateProjectionMatrix(); }
     this.shape = p.shape; const now = p.type + p.shape; if (now !== this.last) { this.last = now; this.reset(); }
   }
-  ground(g, L, D, m, up) {   // the floor runs on past the room and fades out
-    const n = 900, b = new T.PlaneGeometry(n * 2, n * 2), p = b.attributes.position, u = b.attributes.uv; b.rotateX(up ? Math.PI / 2 : -Math.PI / 2); b.translate(L / 2, up || 0, D / 2); for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / m.userData.uv[0], -p.getZ(i) / m.userData.uv[1]);
-    if (!m.userData.fade) { m.userData.fade = { value: new T.Vector3() }; const to = { value: this.scene.background }; m.onBeforeCompile = (s) => { s.uniforms.fade = m.userData.fade; s.uniforms.to = to; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoom;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoom = position.xz;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoom; uniform vec3 fade; uniform vec3 to;").replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, to, smoothstep(fade.z * 1.15, fade.z * 3.4, distance(vRoom, fade.xy)));\n#include <opaque_fragment>"); }; }
-    m.userData.fade.value.set(L / 2, D / 2, Math.hypot(L, D) / 2); const o = this.add(g, b, m); o.castShadow = false; if (up) o.receiveShadow = false;
+  house(g, L, D, H, floor) {   // the rest of the home around the plan: floor, ceiling, and far walls with windows. Each shows only from the inside
+    const M = 150, w = L + 2 * M, d = D + 2 * M, m = this.m, flat = (b, mat) => { const o = this.add(g, b, mat); o.castShadow = false; return o; };
+    for (const up of [0, 1]) { const b = new T.PlaneGeometry(w, d), p = b.attributes.position, u = b.attributes.uv, mat = up ? m.ceiling : floor; b.rotateX(up ? Math.PI / 2 : -Math.PI / 2); b.translate(L / 2, up * H, D / 2); for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / mat.userData.uv[0], -p.getZ(i) / mat.userData.uv[1]); flat(b, mat).receiveShadow = !up; }
+    for (const [x, z, turn, len] of [[L / 2, -M, 0, w], [L / 2, D + M, Math.PI, w], [-M, D / 2, Math.PI / 2, d], [L + M, D / 2, -Math.PI / 2, d]]) {
+      const q = new T.Group(); q.position.set(x, 0, z); q.rotation.y = turn; const face = (a, b0, cw, ch, off, mat) => { const b = new T.PlaneGeometry(cw, ch); b.translate(a, b0 + ch / 2, off); const o = this.add(q, b, mat); o.castShadow = o.receiveShadow = false; };
+      face(0, 0, len, H, 0, m.beyond); face(0, 0, len, 5.5, .6, m.white); const n = Math.max(2, Math.round(len / 120)), top = Math.min(H - 12, 84);
+      for (let i = 0; i < n; i++) { const a = (i + .5) * len / n - len / 2; face(a, 22, 50, top - 18, .7, m.white); face(a, 26, 42, top - 26, .9, m.sky); face(a, 26 + (top - 26) * .5 - .8, 42, 1.6, 1.2, m.white); face(a, 26, 1.2, top - 26, 1.1, m.white); } this.melt(q); g.add(q);
+    }
   }
   get side() { return this.shape === "one" ? 1 : this.shape === "L" ? .32 : .5; }   // the main light comes from over this shoulder
-  reset() { const closet = this.last?.startsWith("closet") && { U: [-.72, .46], two: [-.95, .5] }[this.shape]; if (closet) { [this.turn, this.tilt] = closet; this.zoom = 1; return; }   // look past one side, so what hangs on the other shows
+  reset() { this.above = false; const closet = this.last?.startsWith("closet") && { U: [-.72, .46], two: [-.95, .5] }[this.shape]; if (closet) { [this.turn, this.tilt] = closet; this.zoom = 1; return; }   // look past one side, so what hangs on the other shows
     this.turn = { one: .38, L: -.5, U: .1, two: -1.5 }[this.shape] ?? 0; this.tilt = { two: .42, U: .3 }[this.shape] ?? .13; this.zoom = 1; }
   draw() {
-    const c = this.center, a = this.turn, t = this.tilt, to = new T.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)), right = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), up = new T.Vector3().crossVectors(to, right), ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * this.cam.aspect; let far = 0;
-    for (const x of [-5, this.box3[0] + 5]) for (const y of [0, this.box3[1]]) for (const z of [-5, this.box3[2]]) { const v = new T.Vector3(x, y, z).sub(c); far = Math.max(far, Math.abs(v.dot(right)) / tx + v.dot(to), Math.abs(v.dot(up)) / ty + v.dot(to)); }   // back up just far enough to see the whole room
-    this.cam.position.copy(c).addScaledVector(to, far * .97 * this.zoom); this.cam.lookAt(c);
+    if (this.above && this.tilt < .5) this.above = false;
+    for (let i = 0; i < 3; i++) { this.place(); if (this.above) break; const y = this.cam.position.y, hi = this.box3[1] - 16; if (y <= hi + .5) break; this.tilt = Math.max(.02, Math.asin(Math.min(1, Math.max(0, (hi - this.center.y) / this.cam.position.distanceTo(this.center))))); }   // stays under the ceiling, like a person with a camera. From above is its own button
     for (const w of this.walls) w.high.visible = (this.cam.position.x - w.at[0]) * w.n[0] + (this.cam.position.z - w.at[1]) * w.n[1] > 0;   // a wall between you and the room is left out
     this.count = 0; this.light(-1); this.renderer.render(this.scene, this.cam);
+  }
+  place() {
+    const c = this.center, a = this.turn, t = this.tilt, to = new T.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)), right = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), up = new T.Vector3().crossVectors(to, right), ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * this.cam.aspect; let far = 0;
+    for (const x of [-5, this.box3[0] + 5]) for (const y of [0, this.box3[1]]) for (const z of [-5, this.box3[2]]) { const v = new T.Vector3(x, y, z).sub(c); far = Math.max(far, Math.abs(v.dot(right)) / tx + v.dot(to), Math.abs(v.dot(up)) / ty + v.dot(to)); }   // back up just far enough to see the whole room
+    this.cam.position.copy(c).addScaledVector(to, far * (this.above ? 1.14 : .94) * this.zoom); this.cam.lookAt(c);
   }
   dispose() { if (this.gone) return; this.gone = true; this.renderer.dispose(); this.renderer.forceContextLoss?.(); }
 }
@@ -247,7 +255,7 @@ export function viewer(el, plan, hooks) {   // turns with a drag, zooms with two
   });
   cv.addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY > 0 ? 1.08 : .93); } }, { passive: false });
   cv.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (d) { e.preventDefault(); k.turn += d[0]; tilt(k.tilt + d[1]); ask(); } if (e.key === "+" || e.key === "=") zoom(.88); if (e.key === "-") zoom(1.14); });
-  el.querySelector(".v3-bar").onclick = (e) => { const a = e.target.dataset.v; if (a === "in") zoom(.86); if (a === "out") zoom(1.16); if (a === "above") { k.turn = 0; k.tilt = 1.45; k.zoom = 1; ask(); } if (a === "reset") { k.reset(); ask(); } };
+  el.querySelector(".v3-bar").onclick = (e) => { const a = e.target.dataset.v; if (a === "in") zoom(.86); if (a === "out") zoom(1.16); if (a === "above") { k.above = true; k.turn = 0; k.tilt = 1.45; k.zoom = 1; ask(); } if (a === "reset") { k.reset(); ask(); } };
   k.show(plan); fit(); eye.observe(el); let next = null; const update = (p, n = -1) => { const first = !next; next = [p, n]; if (first) requestAnimationFrame(() => { const [q, m] = next; next = null; if (k.gone) return; k.follow(q); k.draw(); k.mark(m); k.draw(); rest(); }); };   // at most once per frame
   return { update, kitchen: k };
 }
